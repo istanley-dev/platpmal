@@ -339,10 +339,76 @@
     window.__lawCyclePersistenceInstalled=true;
   }
 
+  /* Banco de Leis em modo livro: navegação livre por ciclo/dia, com estado
+     individual de leitura e conclusão preservado em lawDsoReadingV3. */
+  function installLawBookNavigation(){
+    if(window.__lawBookNavigationInstalled)return;
+    const plan=()=>Array.isArray(window.PMAL_DSO_LAW_PLAN)?window.PMAL_DSO_LAW_PLAN:[];
+    const state=()=>{
+      if(!window.S)return null;
+      if(!S.lawDso||typeof S.lawDso!=='object')S.lawDso={version:1,cycle:1,day:1,round:1,history:{}};
+      if(!S.lawDso.history)S.lawDso.history={};
+      if(!S.lawDsoReadingV3||typeof S.lawDsoReadingV3!=='object')S.lawDsoReadingV3={};
+      return S.lawDso;
+    };
+    const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const token=(round,cycle,day)=>round+'-'+cycle+'-'+day;
+    const status=(round,cycle,day)=>{
+      const t=token(round,cycle,day),r=(S.lawDsoReadingV3||{})[t]||{},h=(S.lawDso&&S.lawDso.history||{})[t];
+      if(r.done||h)return 'done';
+      return r.read&&Object.keys(r.read).length?'started':'todo';
+    };
+    function render(){
+      const box=document.getElementById('pmal-dso-law-mission'),st=state(),cycles=plan();
+      if(!box||!st||!cycles.length)return;
+      let nav=document.getElementById('pmal-law-book-nav');
+      if(!nav){nav=document.createElement('section');nav.id='pmal-law-book-nav';box.appendChild(nav);}
+      const round=st.round||1,curCycle=st.cycle||1,curDay=st.day||1;
+      let total=0,doneTotal=0;
+      cycles.forEach(c=>c.days.forEach(d=>{total++;if(status(round,c.cycle,d.n)==='done')doneTotal++;}));
+      const cycleHtml=cycles.map(c=>{
+        const done=c.days.filter(d=>status(round,c.cycle,d.n)==='done').length;
+        const open=c.cycle===curCycle?' open':'';
+        const days=c.days.map(d=>{
+          const stt=status(round,c.cycle,d.n),active=c.cycle===curCycle&&d.n===curDay;
+          const mark=stt==='done'?'✓':stt==='started'?'◐':'·';
+          return '<button type="button" class="law-book-day '+stt+(active?' active':'')+'" onclick="window.pmalDsoOpenBookDay('+c.cycle+','+d.n+')" aria-current="'+(active?'page':'false')+'" title="'+esc(d.label)+'"><b>'+d.n+'</b><small>'+mark+'</small></button>';
+        }).join('');
+        return '<details class="law-book-cycle"'+open+'><summary><span><b>Ciclo '+c.cycle+'</b> · '+esc(c.title.replace(/^Ciclo \\d+ — /,''))+'</span><small>'+done+'/'+c.days.length+' concluídos</small></summary><div class="law-book-grid">'+days+'</div></details>';
+      }).join('');
+      const idx=cycles.findIndex(c=>c.cycle===curCycle),cycle=cycles[idx],prev=curDay>1?{c:curCycle,d:curDay-1}:idx>0?{c:cycles[idx-1].cycle,d:cycles[idx-1].days.length}:null,next=curDay<cycle.days.length?{c:curCycle,d:curDay+1}:idx<cycles.length-1?{c:cycles[idx+1].cycle,d:1}:null;
+      nav.innerHTML='<style>#pmal-law-book-nav{margin-top:14px;padding-top:12px;border-top:1px solid var(--bdr)}#pmal-law-book-nav .law-book-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}#pmal-law-book-nav .law-book-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:10px 0}#pmal-law-book-nav .law-book-day{min-height:42px;border:1px solid var(--bdr);border-radius:9px;background:var(--card);color:var(--txt);display:flex;align-items:center;justify-content:center;gap:3px;font-weight:800}#pmal-law-book-nav .law-book-day small{font-size:10px;color:var(--mut)}#pmal-law-book-nav .law-book-day.done{border-color:#269b67;background:rgba(38,155,103,.12)}#pmal-law-book-nav .law-book-day.started{border-color:#d69b35;background:rgba(214,155,53,.10)}#pmal-law-book-nav .law-book-day.active{outline:2px solid var(--accent,#269b67);outline-offset:1px}#pmal-law-book-nav .law-book-cycle{border-top:1px solid var(--bdr);padding:8px 0}#pmal-law-book-nav .law-book-cycle summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;font-size:12px}#pmal-law-book-nav .law-book-cycle summary small{color:var(--mut)}#pmal-law-book-nav .law-book-controls{display:flex;justify-content:space-between;gap:8px;margin-top:10px}#pmal-law-book-nav .law-book-controls button{border:1px solid var(--bdr);border-radius:9px;padding:8px 11px;background:var(--card);color:var(--txt);font-weight:700}#pmal-law-book-nav .law-book-controls button:disabled{opacity:.4}@media(max-width:430px){#pmal-law-book-nav .law-book-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}</style>'+
+        '<div class="law-book-head"><b>📖 Navegar pelo livro</b><small>'+doneTotal+'/'+total+' dias concluídos · Rodada '+round+'</small></div>'+cycleHtml+
+        '<div class="law-book-controls"><button type="button" '+(prev?'':'disabled')+' onclick="window.pmalDsoOpenBookDay('+(prev?prev.c:curCycle)+','+(prev?prev.d:curDay)+')">← Anterior</button><button type="button" '+(next?'':'disabled')+' onclick="window.pmalDsoOpenBookDay('+(next?next.c:curCycle)+','+(next?next.d:curDay)+')">Próximo →</button></div>';
+      const complete=box.querySelector('#pmal-dso-complete-v3');
+      if(complete&&status(round,curCycle,curDay)==='done'){complete.disabled=true;complete.textContent='✓ Dia já concluído';}
+    }
+    window.pmalDsoOpenBookDay=function(cycle,day){
+      const st=state(),c=plan().find(x=>x.cycle===Number(cycle));
+      if(!st||!c||!c.days.some(x=>x.n===Number(day)))return;
+      st.cycle=Number(cycle);st.day=Number(day);S.leituraDia=null;
+      if(typeof SS==='function')SS();
+      if(typeof window.renderLeituraDia==='function')window.renderLeituraDia();
+      setTimeout(render,80);
+    };
+    const attach=()=>{
+      const box=document.getElementById('pmal-dso-law-mission');if(!box||box.__lawBookObserver)return;
+      const observer=new MutationObserver(()=>{render();});
+      observer.observe(box,{childList:true,subtree:false});box.__lawBookObserver=observer;render();
+    };
+    const base=window.renderLeituraDia;
+    if(typeof base==='function'&&!window.__lawBookRenderWrapped){
+      window.renderLeituraDia=function(){const result=base.apply(this,arguments);setTimeout(attach,0);return result;};
+      window.__lawBookRenderWrapped=true;
+    }
+    attach();window.__lawBookNavigationInstalled=true;
+  }
+
   function afterCore(){
     style();
     installReadingPersistence();
     installLawCyclePersistence();
+    installLawBookNavigation();
     if(!window.__masterMixedLaunchInstalled){
       window.__masterMixedLaunchInstalled=true;
       document.addEventListener('click',function(event){
