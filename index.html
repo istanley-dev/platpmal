@@ -6961,7 +6961,7 @@ function renderMissionV3(){
   '<div style="font-weight:800;margin-bottom:9px">'+escV3(d?d.label:'Faixa do dia')+'</div>'+
   '<div class="tmut ts" style="line-height:1.55">📖 Meta de leitura: <span class="dso-mission-progress">'+progress+'</span> · os cartões abaixo vêm do Banco de Leis integral interno e seguem exatamente a faixa prevista para este dia no PDF do DSO.</div>'+
   '<div class="tmut ts" style="margin-top:7px">🎯 Fixação: <b>'+fix.length+'</b> cartão(ões)-chave do Banco de Leis · revisões pendentes: <b>D+1 '+due[1]+'</b> · <b>D+7 '+due[7]+'</b> · <b>D+21 '+due[21]+'</b>.</div>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px"><button class="btn" onclick="startLeituraQuiz()">🎯 Treinar CEBRASPE</button><button class="btn" id="pmal-dso-complete-v3" onclick="completeDsoLawDay()"'+(can?'':' disabled')+'>✅ Concluir dia e avançar</button></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px"><button class="tbtn" onclick="startLeituraQuiz()">🎯 Treinar CEBRASPE</button><button class="tbtn" id="pmal-dso-complete-v3" onclick="completeDsoLawDay()"'+(can?'':' disabled')+'>✅ Concluir dia e avançar</button></div>'+
   '<div class="tmut" style="font-size:10px;margin-top:8px">A leitura segue a faixa diária dos PDFs; a fixação continua separada para CEBRASPE, erros pessoais e D+1/D+7/D+21.</div>';
 }
 function ensureFixationV3(html){
@@ -7081,6 +7081,7 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 </script>
 
 <script src="interface.js?v=20261204"></script>
+<script src="interface-clean.js?v=20261204"></script>
 
 
 </body>
