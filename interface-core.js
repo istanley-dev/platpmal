@@ -118,7 +118,8 @@
     });
     tasks.push({id:'reading',title:'Leitura de lei seca',subtitle:'Meta diária do Banco de Leis',minutes:25,done:leituraDoDiaFeita(),type:'reading'});
     if(status.p.extra==='sim')tasks.push({id:'sim',title:'Simulado CEBRASPE',subtitle:'Treino completo',minutes:0,done:!!S.daily.sim,type:'sim'});
-    if(status.p.extra==='red'||status.p.pendingEssay)tasks.push({id:'essay',title:'Redação',subtitle:status.p.pendingEssay?'Discursiva pendente':'Prática de escrita',minutes:0,done:!!S.daily.red,type:'essay'});
+    if(status.p.extra==='rev')tasks.push({id:'weekrev',title:'Revisão dos erros da semana',subtitle:'Questões intercaladas dos últimos 7 dias',minutes:30,done:!!S.daily.rev,type:'weekrev'});
+    if(status.p.extra==='red'||status.p.extra2==='red'||status.p.pendingEssay)tasks.push({id:'essay',title:'Redação',subtitle:status.p.pendingEssay?'Discursiva pendente':'Prática de escrita',minutes:0,done:!!S.daily.red,type:'essay'});
     return {status,date,ordered,tasks};
   }
   function readableMinutes(value){return value>=60?Math.floor(value/60)+'h'+String(value%60).padStart(2,'0'):value+' min';}
@@ -160,6 +161,7 @@
     } else if(task.type==='reading'){navigate('crono');$('leitura-card').scrollIntoView({block:'start',behavior:'smooth'});}
     else if(task.type==='essay')navigate('redacao');
     else if(task.type==='sim')openSimuladoSelector();
+    else if(task.type==='weekrev')startWeekReview();
   }
   function renderReviewSummary(){
     const data=taskData(),pending=data.tasks.filter(t=>t.type==='adaptive'&&!t.done&&t.item.kind!=='dso');

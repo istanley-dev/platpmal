@@ -73,7 +73,7 @@ const app = boot(storage);
 // Compatibilidade, importações e IDs.
 assert.equal(app.S.ha[0].id, 'legacy-answer');
 assert.equal(app.S.reviewSessions.legacy.title, 'preservar');
-assert.equal(app.S.plan.examDate, '2026-11-29');
+assert.equal(app.S.plan.examDate, '2027-01-17'); // data oficial da prova PMAL 2026 (Cebraspe)
 assert.equal(app.S.reviewSessions['2026-08-25'].total, 52);
 assert.equal(app.S.reviewSessions['2026-08-25'].accuracy, 86.5);
 assert.equal(app.S.studyHistory['2026-08-25'].subjects.find((x) => x.subject === 'Matemática').total, undefined);
@@ -232,10 +232,11 @@ assert.match(app.findQuestionById('rev_20260823_003').e, /interveio.*interviu/);
 assert.match(app.findQuestionById('rev_20260824_032').e, /Pesquisas sobre gênero examinam/);
 
 // Fases simuladas e mobile-first.
-assert.equal(app.phaseInfo('2026-09-27').ph, 1);
-assert.equal(app.phaseInfo('2026-09-28').ph, 2);
-assert.equal(app.phaseInfo('2026-10-26').ph, 3);
-assert.equal(app.phaseInfo('2026-11-16').ph, 4);
+// Prova em 17/01/2027: fase 1 até 63 dias antes, fase 2 até 35, fase 3 até 14, fase 4 nos últimos 13 dias.
+assert.equal(app.phaseInfo('2026-11-15').ph, 1);
+assert.equal(app.phaseInfo('2026-11-16').ph, 2);
+assert.equal(app.phaseInfo('2026-12-14').ph, 3);
+assert.equal(app.phaseInfo('2027-01-04').ph, 4);
 assert.match(html, /@media\(max-width:430px\)[\s\S]*\.adaptive-list,\.law-memory-grid\{grid-template-columns:1fr\}/);
 
 // Persistência, reload e renderização básica.

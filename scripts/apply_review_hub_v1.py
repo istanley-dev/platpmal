@@ -126,7 +126,7 @@ if quiz not in s: raise SystemExit('QUIZ marker not found')
 s=s.replace(quiz,view+'\n'+quiz,1)
 
 # 4) Runtime: usa os mesmos S, QQ, topico, sv e renderQ da plataforma.
-js=r'''\n<script id="pmal-review-hub-runtime">
+js=r'''<script id="pmal-review-hub-runtime">
 (function(){
   function arr(v){if(!v)return[];if(v instanceof Set)return Array.from(v);if(Array.isArray(v))return v.slice();return Object.keys(v).filter(function(k){return v[k];});}
   function allQ(){return (typeof QQ!=='undefined'&&Array.isArray(QQ))?QQ:[];}

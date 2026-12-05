@@ -28,6 +28,7 @@
       .master-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.master-step{padding:11px 12px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--border,#e4e7ec)}
       .master-step b{display:block;font-size:.82rem;margin-bottom:3px}.master-step span{font-size:.75rem;color:var(--muted,#667085);line-height:1.35}
       @media(max-width:720px){.master-grid{grid-template-columns:1fr}}
+      details.master-radar>summary{list-style:none;cursor:pointer}details.master-radar>summary::-webkit-details-marker{display:none}.master-law-hist{margin-top:12px}.master-law-hist small{display:block;color:var(--muted,#667085);font-size:.75rem;margin-bottom:2px}.master-badge.ok{background:rgba(95,190,125,.22)}
       .master-radar{margin-top:14px;padding:14px;border:1px solid var(--border,#e4e7ec);border-radius:14px;background:var(--card,#fff)}
       .master-radar-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
       .master-radar-head h3{margin:0 0 3px;font-size:.9rem}.master-radar-head p{margin:0;color:var(--muted,#667085);font-size:.74rem}
@@ -72,7 +73,7 @@
   function topicKey(subject,topic){return norm(subject)+'▸'+norm(topic);}
   function actualTopicRadar(){const map=new Map(),logs=Array.isArray(window.S&&S.log)?S.log:[],bank=Array.isArray(window.QQ)?window.QQ:[],now=Date.now(),bankCounts=new Map();bank.forEach(q=>{if(q&&q.m){const k=topicKey(q.m,q.a||'Assunto não identificado');bankCounts.set(k,(bankCounts.get(k)||0)+1);}});const maxBank=Math.max(1,...bankCounts.values());logs.forEach(q=>{if(!q||!q.m)return;const topic=String(q.a||'Assunto não identificado').trim(),key=topicKey(q.m,topic);if(!map.has(key))map.set(key,{subject:q.m,name:topic,total:0,errors:0,chutes:0,last:0,incidence:0,bankCount:bankCounts.get(key)||0});const x=map.get(key);x.total++;if(q.res==='erro')x.errors++;if(q.conf==='chute')x.chutes++;x.last=Math.max(x.last,num(q.ts)||0);const hints=INCIDENCE_HINTS[norm(q.m)]||[];if(hints.some(h=>norm(topic).includes(norm(h))))x.incidence=1;});return [...map.values()].map(x=>{const accuracy=x.total?100-(x.errors/x.total*100):100,recurrence=x.errors>=3?2:x.errors>=2?1:0,recent=x.last?Math.max(0,1-Math.min((now-x.last)/86400000,30)/30):0,chute=x.chutes>=2?10:0,bankIncidence=(x.bankCount/maxBank)*35,score=50+(100-accuracy)*.9+recurrence*22+x.incidence*28+bankIncidence+recent*12+chute;return {...x,accuracy:Math.round(accuracy),score,level:score>=145?'🔴 Crítico':score>=110?'🟠 Fraco':score>=80?'🟡 Instável':'🟢 Consolidado'};}).sort((a,b)=>b.score-a.score);}
   function topicScore(t,radar){const i=t.item||{},name=topicName(t),rec=radar.find(x=>norm(x.subject)===norm(i.subject||t.title)&&norm(x.name)===norm(name)),base=TOPIC_WEIGHTS[i.kind]||50,incidence=topicMetric(i,'incidence')??topicMetric(i,'incidencia')??0,recurrence=topicMetric(i,'recurrence')??topicMetric(i,'reincidencia')??0,accuracy=topicMetric(i,'accuracy')??topicMetric(i,'performance')??topicMetric(i,'aproveitamento'),weakness=accuracy==null?0:Math.max(0,100-accuracy),days=topicMetric(i,'daysSinceReview')??topicMetric(i,'diasDesdeRevisao')??0;return base+(rec?rec.score:0)*1.15+incidence*.35+recurrence*8+weakness*.55+Math.min(days,30)*1.2;}
-  function buildTopicRadar(data){const actual=actualTopicRadar(),map=new Map(actual.map(x=>[topicKey(x.subject,x.name),x]));(data.tasks||[]).filter(isAdaptive).forEach(t=>{const name=topicName(t),subject=t.item&&t.item.subject||t.title,key=topicKey(subject,name);if(!map.has(key))map.set(key,{subject,name,total:0,errors:0,chutes:0,last:0,incidence:0,accuracy:null,score:topicScore(t,actual),level:'🟢 Consolidado'});});return [...map.values()].map(x=>({...x,items:x.total||0,done:0})).sort((a,b)=>b.score-a.score);}
+  function buildTopicRadar(data){const actual=actualTopicRadar(),map=new Map(actual.map(x=>[topicKey(x.subject,x.name),x]));(data.tasks||[]).filter(isAdaptive).forEach(t=>{const name=topicName(t),subject=t.item&&t.item.subject||t.title,key=topicKey(subject,name);if(!map.has(key))map.set(key,{subject,name,total:0,errors:0,chutes:0,last:0,incidence:0,accuracy:null,score:topicScore(t,actual),level:'⚪ Sem dados'});});return [...map.values()].map(x=>({...x,items:x.total||0,done:0})).sort((a,b)=>b.score-a.score);}
   function selectMaster(data){
     const all=(data.tasks||[]).filter(t=>isAdaptive(t)&&!isDso(t));
     const pending=all.filter(t=>!t.done);
@@ -165,11 +166,11 @@
   function radarMarkup(data){
     const radar=buildTopicRadar(data);
     const top=radar.slice(0,5);
-    const total=radar.length, consolidated=radar.filter(x=>x.level==='🟢 Consolidado').length;
-    const coverage=total?Math.round(consolidated/total*100):0;
-    return '<section class="master-radar"><div class="master-radar-head"><div><h3>🎯 Radar de masterização</h3><p>O motor prioriza tópico + desempenho real + reincidência + incidência do banco.</p></div><strong>'+coverage+'% consolidados</strong></div>'+
-      (top.length?top.map(x=>'<div class="radar-row"><div><b>'+esc(x.level)+' · '+esc(x.name)+'</b><small>'+x.items+' bloco(s)'+(x.accuracy!=null?' · '+x.accuracy+'% de aproveitamento':'')+'</small></div><span>'+Math.round(x.score)+'</span></div>').join(''):'<p class="master-empty">O radar será preenchido conforme o histórico gerar tópicos.</p>')+
-      '</section>';
+    const measured=radar.filter(x=>x.items>0), consolidated=measured.filter(x=>x.level==='🟢 Consolidado').length;
+    const coverage=measured.length?Math.round(consolidated/measured.length*100)+'% consolidados':'sem histórico ainda';
+    return '<details class="master-radar"><summary class="master-radar-head"><div><h3>🎯 Radar de tópicos</h3><p>Tópicos que o plano vai priorizar, pelo seu desempenho e pela incidência Cebraspe. Toque para ver.</p></div><strong>'+coverage+'</strong></summary>'+
+      (top.length?top.map(x=>'<div class="radar-row"><div><b>'+esc(x.level)+' · '+esc(x.name)+'</b><small>'+esc(x.subject||'')+' · '+(x.items?x.items+' questão(ões) respondida(s)'+(x.accuracy!=null?' · '+x.accuracy+'% de acerto':''):'ainda sem respostas')+'</small></div><span>'+Math.round(x.score)+'</span></div>').join(''):'<p class="master-empty">O radar será preenchido conforme você responder questões.</p>')+
+      '</details>';
   }
 
   function render(){
@@ -195,50 +196,43 @@
 
     const names=selected.map(t=>esc(t.title)).join(' · ') || 'Seleção adaptativa';
     banner.innerHTML=
-      '<h2>🧠 Plano de hoje</h2>'+
-      '<p>O sistema escolhe <b>3 matérias prioritárias</b>. Cada bloco abre um mini-simulado misto entre assuntos da matéria, com peso maior para tópicos fracos no radar. Antes deles, você faz a revisão D-1 e transforma seus erros em aprendizado.</p>'+
-      '<div class="master-badges">'+
-        '<span class="master-badge">3 matérias · mini-simulados mistos</span>'+
-        '<span class="master-badge">Revisão D-1</span>'+
-        '<span class="master-badge">Aprendizado dos erros</span>'+
-        '<span class="master-badge">Português diário</span>'+
-        '<span class="master-badge">Lei seca</span>'+
-      '</div>'+
-      '<div class="master-grid">'+
-        '<div class="master-step"><b>1 · 🔁 D-1</b><span>'+esc(support.d1?'Revisar os erros e dúvidas de ontem.':'Sem revisão pendente.')+'</span></div>'+
-        '<div class="master-step"><b>2 · 🧠 Erros</b><span>'+esc(support.errors?'Entender o erro + comentário + questões semelhantes.':'Sem bloco extra de erros hoje.')+'</span></div>'+
-        '<div class="master-step"><b>3 · 📚 Matérias do dia</b><span>'+names+'</span></div>'+
-      '</div>'+radarMarkup(data)+readingHistoryMarkup();
+      '<h2>🧠 Matérias de hoje</h2>'+
+      '<p><b>'+names+'</b>. Cada uma é um mini-simulado de até 12 questões que mistura assuntos e puxa mais os tópicos em que você erra. A ordem do dia está logo abaixo.</p>'+
+      radarMarkup(data)+readingHistoryMarkup();
 
     const title=home.querySelector('.ui-page-head h1');
     const sub=home.querySelector('.ui-page-head p');
     if(title) title.textContent='Sua preparação PMAL';
-    if(sub) sub.textContent='Plano adaptativo · '+names;
+    if(sub) sub.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
 
     const heading=home.querySelector('.ui-section-heading');
     if(heading){
       const h=heading.querySelector('h2'); const sp=heading.querySelector('span');
       if(h) h.textContent='Plano de hoje';
-      if(sp) sp.textContent='3 matérias + mini-simulados mistos + revisão + erros + lei seca';
+      if(sp) sp.textContent='Na ordem: revisão de ontem → erros → matérias → lei seca';
     }
 
     const list=home.querySelector('ol.ui-task-list');
     if(list){
       list.innerHTML='';
       let n=1;
-      if(support.d1){ list.insertAdjacentHTML('beforeend',taskRowMarkup(support.d1,'🔁 Revisão D-1 · erros de ontem',n++)); }
-      if(support.errors){ list.insertAdjacentHTML('beforeend',taskRowMarkup(support.errors,'🧠 Aprendizado dos erros · entender + fixar',n++)); }
-      selected.forEach(t=>{ list.insertAdjacentHTML('beforeend',taskRowMarkup(t,'📚 '+t.title+' · mini-simulado misto',n++)); });
-      if(reading){ list.insertAdjacentHTML('beforeend',taskRowMarkup(reading,'⚖️ Lei seca · leitura do dia',n++)); }
-      const extras=(data.tasks||[]).filter(t=>['sim','essay'].includes(t.type));
-      extras.forEach(t=>{ list.insertAdjacentHTML('beforeend',taskRowMarkup(t,t.type==='essay'?'✍️ Redação':'📝 Simulado CEBRASPE',n++)); });
+      if(support.d1){ list.insertAdjacentHTML('beforeend',taskRowMarkup(support.d1,'🔁 Revisão de ontem (D-1)',n++)); }
+      if(support.errors){ list.insertAdjacentHTML('beforeend',taskRowMarkup(support.errors,'🧠 Caderno de erros',n++)); }
+      const extras=(data.tasks||[]).filter(t=>['weekrev','sim','essay'].includes(t.type));
+      const weekend=[0,6].includes(new Date().getDay());
+      const extraLabel=t=>t.type==='essay'?'✍️ Redação':t.type==='weekrev'?'🔁 Revisão dos erros da semana':'📝 Simulado CEBRASPE';
+      if(weekend) extras.forEach(t=>{ list.insertAdjacentHTML('beforeend',taskRowMarkup(t,extraLabel(t),n++)); });
+      selected.forEach(t=>{ list.insertAdjacentHTML('beforeend',taskRowMarkup(t,'📚 '+t.title+' · mini-simulado (até 12)'+(weekend?' · opcional':''),n++)); });
+      if(reading){ list.insertAdjacentHTML('beforeend',taskRowMarkup(reading,'⚖️ Lei seca do dia',n++)); }
+      if(!weekend) extras.forEach(t=>{ list.insertAdjacentHTML('beforeend',taskRowMarkup(t,extraLabel(t),n++)); });
       const note=home.querySelector('.ui-note');
-      if(note) note.innerHTML='📌 Núcleo do dia: revisão D-1 → aprendizado dos erros → 3 matérias em mini-simulados mistos → lei seca. O radar aumenta o peso dos tópicos fracos. Meta de 80–100+ questões bem corrigidas.';
+      if(note) note.innerHTML=[0,6].includes(new Date().getDay())?'📌 Fim de semana: '+(new Date().getDay()===6?'feche a semana revisando os erros':'faça o simulado e a redação')+'. As matérias do dia ficam opcionais.':'📌 Meta do dia: 80 a 100 questões bem corrigidas. Errou? Leia o comentário antes de passar para a próxima.';
     }
   }
 
   function enhanceCrono(){
     const crono=document.getElementById('v-crono');
+    return; // o cabeçalho do Cronograma (index.html) já explica a rotina
     if(!crono || crono.querySelector('.master-crono')) return;
     style();
     const box=document.createElement('section');
@@ -269,10 +263,10 @@
     for(let i=6;i>=0;i--){
       const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);
       const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-      const label=i===0?'Hoje':d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
-      rows.push('<span class="master-badge">'+(h[key]?.done?'✓ ':'')+esc(label)+(key===today?' · hoje':'')+'</span>');
+      const label=key===today?'hoje':d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+      rows.push('<span class="master-badge'+(h[key]?.done?' ok':'')+'">'+(h[key]?.done?'✓ ':'')+esc(label)+'</span>');
     }
-    return '<div class="master-badges" aria-label="Histórico da lei seca">'+rows.join('')+'</div>';
+    return '<div class="master-law-hist"><small>⚖️ Lei seca nos últimos 7 dias</small><div class="master-badges" aria-label="Histórico da lei seca">'+rows.join('')+'</div></div>';
   }
   function installReadingPersistence(){
     if(!window.PmalInterface || window.__readingPersistenceInstalled)return;
@@ -444,7 +438,7 @@
 
   function loadCore(){
     const s=document.createElement('script');
-    s.src='interface-core.js?v=20261005-masterizacao-lei-seca';
+    s.src='interface-core.js?v=20261204-revisao-front';
     s.onload=afterCore;
     s.onerror=()=>console.error('[PMAL] Falha ao carregar interface-core.js');
     document.head.appendChild(s);

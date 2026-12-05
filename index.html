@@ -246,7 +246,7 @@ input:focus{border-color:var(--brand);outline:none}
 .task .td{font-size:11.5px;color:var(--mut);margin-top:1px}
 .tbtn{border:none;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;color:#f2f7f0;background:var(--blue);white-space:nowrap}
 .tbtn.g{background:var(--sg)}.tbtn.dis{background:#222a24;color:var(--mut);cursor:default}
-.weekgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px}
+.weekgrid{display:flex;flex-direction:column;gap:6px;margin-top:6px}.wrow{display:flex;gap:12px;align-items:center;background:var(--cardb);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}.wrow.today{border-color:var(--brand);box-shadow:0 0 0 2px rgba(95,190,125,.18)}.wr-d{min-width:46px;display:flex;flex-direction:column;font-size:12px;line-height:1.25}.wr-d b{font-size:13px}.wr-d span{color:var(--mut);font-size:11px}.wr-t{font-size:13px;line-height:1.4}.wr-t em{color:var(--brand);font-style:normal;font-weight:700}
 .wday{background:var(--cardb);border:1px solid var(--bd);border-radius:9px;padding:7px 4px;text-align:center;min-height:64px}
 .wday.today{border-color:var(--brand);box-shadow:0 0 0 2px rgba(95,190,125,.18)}
 .wday .wd{font-size:10px;font-weight:800;color:var(--mut);text-transform:uppercase}
@@ -352,7 +352,7 @@ a{color:#7db8e8}
 .nb.act{z-index:1}
 header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .card{box-shadow:none}
-.hcard{border-radius:16px}
+.hcard{border-radius:16px}.cr-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cr-jump a{padding:7px 12px;border-radius:999px;background:rgba(95,190,125,.14);color:var(--ink);font-size:12.5px;font-weight:700;text-decoration:none}.law-more{margin-top:14px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.law-more>summary{cursor:pointer;font-weight:800;font-size:13px;line-height:1.4}.law-more[open]>summary{margin-bottom:6px}.fb-item{margin:12px 0;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--cardb)}.fb-item-tx{font-size:15px;line-height:1.6;margin-top:4px}.fb-qtx-fold>summary{cursor:pointer;list-style:none}.fb-qtx-fold>summary::-webkit-details-marker{display:none}.fb-qtx-fold:not([open])>summary::after{content:' · toque para ler';color:var(--mut);font-weight:400}
 @media(max-width:360px){.tiles{grid-template-columns:1fr}.tile{min-height:0}}
 
 /* ── Incidência PMAL + questões oficiais ── */
@@ -499,7 +499,7 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
 .rh-saved{display:grid;grid-template-columns:1fr;gap:7px}
 @media(max-width:520px){.rh-kpis{grid-template-columns:repeat(3,1fr)}.rh-actions,.rh-cta-row{grid-template-columns:1fr 1fr}.rh-filter{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="interface.css?v=20260908">
+<link rel="stylesheet" href="interface.css?v=20261204">
 </head>
 <body>
 <header>
@@ -763,7 +763,8 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
     <div class="source-text" id="fb-source-text">—</div>
     <button class="flag-btn" id="fb-flag-btn" onclick="toggleFlagCurrentQuestion()">⚠️ Sinalizar possível erro</button>
   </div>
-  <div class="qtx" id="fb-qtx" style="display:none;margin:10px 0"><div class="qtx-tt" id="fb-qtx-tt">Texto de referência</div><div class="qtx-body" id="fb-qtx-body"></div></div>
+  <div class="fb-item"><div class="fbl-lb">📝 Item julgado</div><div class="fb-item-tx" id="fb-qen"></div></div>
+  <details class="qtx fb-qtx-fold" id="fb-qtx" style="display:none;margin:10px 0"><summary class="qtx-tt">📄 Texto de apoio · <span id="fb-qtx-tt">Texto de referência</span></summary><div class="qtx-body" id="fb-qtx-body"></div></details>
   <div class="fbl fbc"><div class="fbl-lb">💬 Comentário técnico</div><div class="fbl-tx" id="fb-co"></div></div>
   <div class="fbl fbp"><div class="fbl-lb">⚠️ Pegadinha CEBRASPE</div><div class="fbl-tx" id="fb-pe"></div></div>
   <div class="fbl fbf"><div class="fbl-lb">⚖️ Fundamento legal / gramatical</div><div class="fbl-tx" id="fb-fu"></div></div>
@@ -944,8 +945,9 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
 <!-- ASSUNTOS (status inteligente por cor) -->
 <div id="v-crono" class="view">
   <div class="hcard">
-    <h2>🎯 Operação Intensiva PMAL</h2>
-    <p>DSO avança o conteúdo; o histórico real alimenta as revisões; a plataforma impede o esquecimento até a prova.</p>
+    <h2>🗓️ Seu cronograma até a prova</h2>
+    <p>Seg a sex: revisão de ontem → erros → 3 matérias em mini-simulados de até 12 questões (Português todo dia) → lei seca. Sábado: revisão dos erros da semana. Domingo: simulado + redação.</p>
+    <div class="cr-jump"><a href="#crono-tasks">Hoje</a><a href="#crono-week">Semana</a><a href="#leitura-card">Lei seca</a><a href="#crono-phases">Fases</a></div>
   </div>
   <div class="cphead" id="crono-head"></div>
   <div class="card mb12"><div class="cb">
@@ -962,8 +964,8 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
     <div id="crono-tasks"></div>
   </div></div>
   <div class="card mb12" id="adaptive-card"><div class="cb">
-    <div class="cb-t">🧭 Plano adaptativo de hoje</div>
-    <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:10px">O DSO é a base. Revisões só nascem do que foi efetivamente registrado, com limite diário e fusão de blocos repetidos.</div>
+    <div class="cb-t">🧭 Blocos de hoje</div>
+    <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:10px">Cada bloco é um mini-simulado de até 12 questões. As revisões só nascem do que você respondeu, com limite por dia.</div>
     <div class="adaptive-shell" id="adaptive-schedule"></div>
   </div></div>
   <div class="card mb12" id="leitura-card"><div class="cb">
@@ -973,17 +975,19 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
     <div class="pbtr" style="margin-bottom:12px"><div class="pbfi" id="leitura-bar" style="background:var(--sg);width:0%"></div></div>
     <div class="law-subtitle">📖 LEI SECA DO DIA</div>
     <div id="leitura-hoje"></div>
+    <details class="law-more"><summary>🧠 Fixação extra: prazos, jurisprudência, pegadinhas e erros que não podem voltar</summary>
     <div class="law-subblock"><div class="law-subtitle">⏱️ PRAZOS EM COMBATE</div><div class="law-memory-grid" id="law-deadlines"></div></div>
     <div class="law-subblock"><div class="law-subtitle">⚖️ JURISPRUDÊNCIA DO DIA</div><div class="law-memory-grid" id="law-juris"></div></div>
     <div class="law-subblock"><div class="law-subtitle">🎯 PALAVRA QUE MUDA TUDO</div><div class="law-memory-grid" id="law-traps"></div></div>
     <div class="law-subblock"><div class="law-subtitle">🔥 NÃO POSSO ERRAR ISSO NOVAMENTE</div><div class="law-memory-grid" id="law-never-again"></div></div>
+    </details>
     <button class="bp mt8" id="leitura-btn-quiz" onclick="startLeituraQuiz()" style="width:100%">📝 Responder questões destes artigos</button>
     <div style="font-size:11px;color:var(--mut);margin-top:8px"><span id="law-bank-foot">Rotação por DSO, incidência, erros e tempo sem revisão. Nenhuma lei estudada desaparece.</span></div>
   </div></div>
   <div class="card mb12"><div class="cb">
     <div class="cb-t">🔁 Plano da semana</div>
     <div class="weekgrid" id="crono-week"></div>
-    <div style="font-size:11px;color:var(--mut);margin-top:8px">Português: 3x/semana (seg/qua/sex). As demais matérias seguem em rodízio de revisão; Matemática recebe dois contatos semanais. 📝 = redação · 🎯 = simulado.</div>
+    <div style="font-size:11px;color:var(--mut);margin-top:8px">De segunda a sexta, as 3 matérias saem do seu desempenho (Português entra todos os dias). Sábado fecha a semana revisando os erros; domingo é dia de simulado e redação.</div>
   </div></div>
   <div class="card mb12"><div class="cb">
     <div class="cb-t">📅 Revisão da Semana</div>
@@ -1564,14 +1568,14 @@ function prepareQuestionContexts(list){
 function questionContextText(q){if(!q)return '';return (q.textId&&QUESTION_TEXTS[q.textId])||q.tx||'';}
 function questionUsable(q){return !!q&&!q.missingContext&&(!q.textId||!!questionContextText(q));}
 prepareQuestionContexts(QQ);
-var DATA_ALVO_PROVA='2026-11-29';
+var DATA_ALVO_PROVA='2027-01-17'; // PMAL 2026: provas objetiva e discursiva em 17/01/2027 (Cebraspe)
 var S={mode:'simulado',subs:[],niv:'all',qty:5,sq:[],ci:0,sa:[],ha:[],eids:new Set(),legacyEids:new Set(),legacyTopics:{},legacySummary:null,cycleId:'ciclo2_20260821',AS:{},round:0,log:[],metas:{},xp:0,streak:0,lastDay:'',plan:{examDate:DATA_ALVO_PROVA},daily:{d:'',q:0,rev:false,sim:false,red:false,metas:0,bonus:false,diaAnterior:false,leisFeitas:false},bibLidos:{},leituraDia:{d:'',keys:[],inReview:false},flash:{cards:{}},weekly:{lastDone:0},reviewSessions:{},studyHistory:{},adaptiveReview:{completed:{},deferred:{}},lawMemory:{cards:{},daily:{}}};
 var apiKey='';
 
 function LS(){
   try{
     const d=localStorage.getItem('pmal26');
-    if(d){const p=JSON.parse(d);S.ha=p.ha||[];S.eids=new Set(p.eids||[]);S.AS=p.AS||{};S.round=p.round||0;S.log=p.log||[];S.metas=p.metas||{};S.xp=p.xp||0;S.streak=p.streak||0;S.lastDay=p.lastDay||'';S.plan=p.plan||{examDate:DATA_ALVO_PROVA};if(!S.plan.examDate)S.plan.examDate=DATA_ALVO_PROVA;S.daily=p.daily||{d:'',q:0,rev:false,sim:false,red:false,metas:0,bonus:false,diaAnterior:false,leisFeitas:false};if(S.daily.diaAnterior===undefined)S.daily.diaAnterior=false;if(S.daily.leisFeitas===undefined)S.daily.leisFeitas=false;S.bibLidos=p.bibLidos||{};S.leituraDia=p.leituraDia||{d:'',keys:[],inReview:false};S.flash=p.flash||{cards:{}};S.weekly=p.weekly||{lastDone:0};S.reviewSessions=p.reviewSessions||{};S.studyHistory=p.studyHistory||{};S.adaptiveReview=p.adaptiveReview||{completed:{},deferred:{}};if(!S.adaptiveReview.completed)S.adaptiveReview.completed={};if(!S.adaptiveReview.deferred)S.adaptiveReview.deferred={};S.lawMemory=p.lawMemory||{cards:{},daily:{}};S.lawDso=p.lawDso||{version:1,cycle:1,day:1,round:1,history:{}};S.lawDsoReadingV3=p.lawDsoReadingV3||{};if(!S.lawMemory.cards)S.lawMemory.cards={};if(!S.lawMemory.daily)S.lawMemory.daily={};S.legacyEids=new Set(p.legacyEids||[]);S.legacyTopics=p.legacyTopics||{};S.legacySummary=p.legacySummary||null;S.cycleId=p.cycleId||'ciclo1';}
+    if(d){const p=JSON.parse(d);S.ha=p.ha||[];S.eids=new Set(p.eids||[]);S.AS=p.AS||{};S.round=p.round||0;S.log=p.log||[];S.metas=p.metas||{};S.xp=p.xp||0;S.streak=p.streak||0;S.lastDay=p.lastDay||'';S.plan=p.plan||{examDate:DATA_ALVO_PROVA};if(!S.plan.examDate||['2026-11-29','2026-08-30'].indexOf(S.plan.examDate)>=0)S.plan.examDate=DATA_ALVO_PROVA;S.daily=p.daily||{d:'',q:0,rev:false,sim:false,red:false,metas:0,bonus:false,diaAnterior:false,leisFeitas:false};if(S.daily.diaAnterior===undefined)S.daily.diaAnterior=false;if(S.daily.leisFeitas===undefined)S.daily.leisFeitas=false;S.bibLidos=p.bibLidos||{};S.leituraDia=p.leituraDia||{d:'',keys:[],inReview:false};S.flash=p.flash||{cards:{}};S.weekly=p.weekly||{lastDone:0};S.reviewSessions=p.reviewSessions||{};S.studyHistory=p.studyHistory||{};S.adaptiveReview=p.adaptiveReview||{completed:{},deferred:{}};if(!S.adaptiveReview.completed)S.adaptiveReview.completed={};if(!S.adaptiveReview.deferred)S.adaptiveReview.deferred={};S.lawMemory=p.lawMemory||{cards:{},daily:{}};S.lawDso=p.lawDso||{version:1,cycle:1,day:1,round:1,history:{}};S.lawDsoReadingV3=p.lawDsoReadingV3||{};if(!S.lawMemory.cards)S.lawMemory.cards={};if(!S.lawMemory.daily)S.lawMemory.daily={};S.legacyEids=new Set(p.legacyEids||[]);S.legacyTopics=p.legacyTopics||{};S.legacySummary=p.legacySummary||null;S.cycleId=p.cycleId||'ciclo1';}
     apiKey=localStorage.getItem('pmal26_key')||'';
     if(apiKey)document.getElementById('inp-key').value=apiKey;
     loadGenQs();
@@ -3767,13 +3771,13 @@ function toggleDisp(btn,key){const id='dt-'+key.replace(/[^a-zA-Z0-9]/g,'');cons
 // DSO é o trilho de avanço. Revisões só nascem do histórico realmente registrado.
 // A estrutura fica concentrada aqui para ser configurável sem reescrever o motor adaptativo.
 var WEEK=[
- {subs:[],primary:[],maintenance:[],extra:'sim',target:0,note:'Revisão, correção de simulados, erros da semana e redação'}, // Dom
+ {subs:[],primary:[],maintenance:[],extra:'sim',extra2:'red',target:0,note:'Simulado CEBRASPE + redação'}, // Dom
  {subs:['Direito Constitucional','Noções de Informática'],primary:['Direito Constitucional','Noções de Informática'],maintenance:[],extra:null,target:30,note:'Direito Constitucional + Informática'}, // Seg
  {subs:['Direito Administrativo','Matemática'],primary:['Direito Administrativo','Matemática'],maintenance:[],extra:null,target:25,note:'Direito Administrativo + Matemática'}, // Ter
  {subs:['Direito Penal','Direito Processual Penal'],primary:['Direito Penal','Direito Processual Penal'],maintenance:[],extra:null,target:30,note:'Direito Penal + Processo Penal'}, // Qua
  {subs:['Conhecimentos de Alagoas','Direitos Humanos'],primary:['Conhecimentos de Alagoas','Direitos Humanos'],maintenance:[],extra:null,target:30,note:'História/Geografia de Alagoas + Direitos Humanos'}, // Qui
  {subs:['Direito Penal Militar','Legislação Penal Especial'],primary:['Direito Penal Militar','Legislação Penal Especial'],maintenance:[],extra:null,target:30,note:'Direito Penal Militar + Legislação Penal Especial'}, // Sex
- {subs:['Direito Processual Penal Militar'],primary:['Direito Processual Penal Militar'],maintenance:[],extra:'red',target:25,note:'Direito Processual Penal Militar + redação'} // Sáb
+ {subs:['Direito Processual Penal Militar'],primary:['Direito Processual Penal Militar'],maintenance:[],extra:'rev',target:25,note:'Revisão dos erros da semana + lei seca'} // Sáb
 ];
 // Camada semanal recebida do DSO. Ela altera apenas o planejamento destas datas;
 // revisões continuam nascendo exclusivamente do que o usuário marcar como concluído.
@@ -3963,7 +3967,7 @@ function dayPlan(refKey){
     if(weak)subs.push(weak); // injeta fraqueza sem retirar o foco nem a manutenção previstos
   }
   const target=base.target||ph.target;
-  return {wd:wd,subs:subs,primary:(base.primary||[]).slice(),maintenance:(base.maintenance||[]).slice(),weak:weak,extra:base.extra,target:target,note:base.note||'',pendingEssay:!!base.pendingEssay,recentSimReview:!!base.recentSimReview,flexible:!!base.flexible};
+  return {wd:wd,subs:subs,primary:(base.primary||[]).slice(),maintenance:(base.maintenance||[]).slice(),weak:weak,extra:base.extra,extra2:base.extra2||null,target:target,note:base.note||'',pendingEssay:!!base.pendingEssay,recentSimReview:!!base.recentSimReview,flexible:!!base.flexible};
 }
 function touchDaily(){const t=todayStr();if(!S.daily||S.daily.d!==t)S.daily={d:t,q:0,rev:false,sim:false,red:false,metas:0,bonus:false,diaAnterior:false,leisFeitas:false};}
 function startSet(subs,qty){
@@ -4165,6 +4169,7 @@ function startWeekReview(){
   document.getElementById('hsc').style.display='none';
   sv('quiz');renderQ();
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
+  touchDaily();S.daily.rev=true;try{SS();}catch(e){}
   toast('📅 Revisão da semana: '+n+' questões intercaladas de '+topics.length+' tópico(s)');
 }
 // ── Revisão semanal obrigatória — mesma lógica de gate do dia anterior, mas com cadência de 7 dias.
@@ -4435,7 +4440,8 @@ function dailyStatus(){
   items.forEach(function(item){var done=isAdaptiveDone(item,data.date)||(item.kind==='dso'&&studySubjects(data.date).some(function(r){return r.subject===item.subject;}));tasks.push({done:done});});
   tasks.push({done:leituraDoDiaFeita()});
   if(p.extra==='sim')tasks.push({done:S.daily.sim});
-  if(p.extra==='red')tasks.push({done:S.daily.red});
+  if(p.extra==='red'||p.extra2==='red')tasks.push({done:S.daily.red});
+  if(p.extra==='rev')tasks.push({done:S.daily.rev});
   if(p.pendingEssay)tasks.push({done:S.daily.red});
   return {p:p,done:tasks.filter(t=>t.done).length,total:tasks.length,adaptive:data,temRevisaoOntem:false,temRevisaoSemanal:false,temRevisaoLeis:false};
 }
@@ -4449,11 +4455,13 @@ function taskRow(done,title,desc,btn,fn){
     '<button class="tbtn'+(done?' g':'')+'" onclick="'+fn+'">'+(done?'Refazer':btn)+'</button></div>';
 }
 function renderPhasePlan(cur){
+  const ex=S.plan&&S.plan.examDate?dateFromKey(S.plan.examDate):null;
+  const fmt=function(off){if(!ex)return '';const d=new Date(ex.getTime());d.setDate(d.getDate()-off);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');};
   const ph=[
-   {t:'FASE 1',c:'#0d9488',n:'Agora até cerca de 27/09',d:'60% avanço/conteúdo, 30% revisão e 10% redação/manutenção.'},
-   {t:'FASE 2',c:'#d97706',n:'Aproximadamente 28/09 a 25/10',d:'Mais questões, simulado semanal e forte atuação das revisões D+7/D+21.'},
-   {t:'FASE 3',c:'#dc2626',n:'Aproximadamente 26/10 a 15/11',d:'Modo prova: simulados, correção, mini-simulados mistos e erros recorrentes.'},
-   {t:'FASE 4',c:'#7c3aed',n:'Últimos 14 dias',d:'Lei seca, erros antigos, Português, fórmulas, legislação PMAL e simulados controlados.'}
+   {t:'FASE 1',c:'#0d9488',n:ex?'Até '+fmt(63):'Mais de 9 semanas antes',d:'Avanço de conteúdo com revisão: 60% teoria/questões novas, 30% revisão, 10% redação.'},
+   {t:'FASE 2',c:'#d97706',n:ex?fmt(62)+' a '+fmt(35):'9 a 5 semanas antes',d:'Mais questões, simulado aos domingos e revisões D+7/D+21 em peso.'},
+   {t:'FASE 3',c:'#dc2626',n:ex?fmt(34)+' a '+fmt(14):'5 a 2 semanas antes',d:'Modo prova: simulados, correção, mini-simulados mistos e erros recorrentes.'},
+   {t:'FASE 4',c:'#7c3aed',n:ex?fmt(13)+' até a prova':'Últimos 13 dias',d:'Lei seca, erros antigos, Português, legislação PMAL e simulados controlados.'}
   ];
   return ph.map((p,i)=>'<div class="pp'+(i+1===cur?' cur':'')+'"><span class="tag" style="background:'+p.c+'">'+p.t+'</span>'+p.n+(i+1===cur?' — <b>você está aqui</b>':'')+'<div style="font-size:12px;color:var(--mut);font-weight:400;margin-top:2px">'+p.d+'</div></div>').join('');
 }
@@ -4461,7 +4469,7 @@ function renderCrono(){
   const st=dailyStatus();const ph=st.p;const d=phaseInfo();const dl=d.d;
   document.getElementById('crono-head').innerHTML=
     '<span class="cphase '+d.color+'">'+d.name+'</span>'+
-    (dl!==null?'<span class="ccount">Faltam <b>'+dl+'</b> dias para a prova</span>':'<span class="ccount">📅 Defina a data da prova abaixo</span>');
+    (dl===null?'<span class="ccount">📅 Defina a data da prova abaixo</span>':dl>1?'<span class="ccount">Faltam <b>'+dl+'</b> dias para a prova</span>':dl===1?'<span class="ccount">A prova é <b>amanhã</b></span>':dl===0?'<span class="ccount">A prova é <b>hoje</b>. Boa prova!</span>':'<span class="ccount">⚠️ A data salva já passou. Atualize a data da prova abaixo.</span>');
   if(S.plan.examDate)document.getElementById('crono-date').value=S.plan.examDate;
   document.getElementById('crono-datemsg').textContent=S.plan.examDate?'Fases e contagem ajustadas à sua data.':'O cronômetro e as fases se ajustam à data.';
   document.getElementById('crono-dayname').textContent=WDFULL[ph.wd];
@@ -4479,15 +4487,17 @@ function renderCrono(){
   if(pend>0)rows+=taskRow(S.daily.metas>0,'Metas de leitura','📖 '+pend+' dispositivo(s) pendente(s) dos seus erros','Abrir',"gN('metas')");
   if(ph.pendingEssay)rows+=taskRow(S.daily.red,'Redação pendente do simulado de 30/08','Produza a discursiva vinculada ao simulado e salve na plataforma','Escrever',"gN('redacao')");
   if(ph.extra==='sim')rows+=taskRow(S.daily.sim,'Simulado CEBRASPE','Treino cronometrado, nota líquida (acertos − erros)','Iniciar','startSimulado()');
-  if(ph.extra==='red')rows+=taskRow(S.daily.red,'Redação','Discursiva de Atualidades — escreva e salve','Treinar',"gN('redacao')");
+  if(ph.extra==='red'||ph.extra2==='red')rows+=taskRow(S.daily.red,'Redação','Discursiva de Atualidades — escreva e salve','Treinar',"gN('redacao')");
+  if(ph.extra==='rev')rows+=taskRow(S.daily.rev,'Revisão dos erros da semana','Questões intercaladas dos tópicos que você estudou nos últimos 7 dias','Revisar','startWeekReview()');
   if(ph.flexible)rows+='<div class="task"><div class="tk">↻</div><div class="ti"><div class="tt">Domingo flexível</div><div class="td">Corrija o simulado antigo, faça redação, reveja os erros da semana e cumpra o banco reduzido de leis. Novo simulado só depois de corrigir o anterior.</div></div></div>';
   document.getElementById('crono-tasks').innerHTML=rows;
   renderAdaptiveSchedule(localDateKey(new Date()));
   renderLeituraDia();
   const wd=new Date().getDay(),todayKey=localDateKey(new Date()),weekStart=shiftDateKey(todayKey,-wd);
-  document.getElementById('crono-week').innerHTML=WDN.map((label,i)=>{const w=scheduleForDate(shiftDateKey(weekStart,i));
-    const x=w.extra==='sim'?'🎯':w.extra==='red'?'📝':'·';
-    return '<div class="wday'+(i===wd?' today':'')+'" title="'+esc(w.note||'')+'"><div class="wd">'+label+'</div><div class="ws">'+w.subs.map(abbr).join('<br>')+'</div><div class="wx">'+x+'</div></div>';
+  const monday=shiftDateKey(todayKey,-((wd+6)%7));
+  document.getElementById('crono-week').innerHTML=[0,1,2,3,4,5,6].map(j=>{const k=shiftDateKey(monday,j),i=dateFromKey(k).getDay(),w=scheduleForDate(k),dt=dateFromKey(k);
+    const what=w.extra==='sim'?'🎯 Simulado CEBRASPE'+(w.extra2==='red'?' + 📝 redação':''):w.extra==='rev'?'🔁 Revisão dos erros da semana + lei seca':w.extra==='red'?'📝 Redação + revisão':'📚 3 matérias do plano adaptativo + revisão de ontem + erros + lei seca';
+    return '<div class="wrow'+(k===todayKey?' today':'')+'"><div class="wr-d"><b>'+WDN[i]+'</b><span>'+String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')+'</span></div><div class="wr-t">'+what+(k===todayKey?' <em>· hoje</em>':'')+'</div></div>';
   }).join('');
   document.getElementById('crono-phases').innerHTML=renderPhasePlan(d.ph);
   renderWeekReview();
@@ -4809,7 +4819,7 @@ function showFB(q,ok,al){
   const gb=document.getElementById('fb-gb');gb.textContent=q.g;gb.className='gb '+(q.g==='CERTO'?'gc':'ge');
   const ceMap={'atenção':['ce-atencao','🎯 Tipo de erro: ATENÇÃO'],'conteúdo':['ce-conteudo','📚 Tipo de erro: CONTEÚDO'],'interpretação':['ce-interpretacao','🔍 Tipo de erro: INTERPRETAÇÃO'],'lei seca':['ce-leiseca','📜 Tipo de erro: LEI SECA'],'jurisprudência':['ce-jurisprudencia','⚖️ Tipo de erro: JURISPRUDÊNCIA'],'pegadinha':['ce-pegadinha','🪤 Tipo de erro: PEGADINHA']};
   const cew=document.getElementById('fb-ce-wrap');
-  if(q.ce&&ceMap[q.ce]){const ceEl=document.getElementById('fb-ce');ceEl.className='ceb '+ceMap[q.ce][0];ceEl.textContent=ceMap[q.ce][1];cew.style.display='block';}else cew.style.display='none';
+  if(q.ce&&ceMap[q.ce]){const ceEl=document.getElementById('fb-ce');ceEl.className='ceb '+ceMap[q.ce][0];ceEl.textContent=ok?ceMap[q.ce][1].replace('Tipo de erro','Assunto cobrado'):ceMap[q.ce][1];cew.style.display='block';}else cew.style.display='none';
   // Texto-base no feedback
   const fbTxEl=document.getElementById('fb-qtx');
   if(fbTxEl){
@@ -4822,6 +4832,8 @@ function showFB(q,ok,al){
       fbTxEl.style.display='none';
     }
   }
+  const qen=document.getElementById('fb-qen');if(qen)qen.textContent=q.e||'';
+  const hscFb=document.getElementById('hsc');if(hscFb&&S.sa&&S.sa.length){hscFb.style.display='block';hscFb.textContent=S.sa.filter(a=>a.ok).length+'/'+S.sa.length+' ✓';}
   document.getElementById('fb-co').textContent=q.c||'—';
   document.getElementById('fb-pe').textContent=q.p||'—';
   document.getElementById('fb-fu').textContent=q.f||'—';
@@ -6835,7 +6847,7 @@ function pmalDsoPanel(){
  '<div style="font-weight:900;font-size:15px;margin-bottom:5px">⚖️ MISSÃO LEGAL · CICLO '+info.cycle+' · DIA '+info.day+'</div><div style="font-weight:800;margin-bottom:9px">'+esc(info.label)+'</div>'+
  '<div class="tmut ts" style="line-height:1.55">📖 Leitura guiada: <b>'+info.todays.length+'</b> cartão(ões) do banco · 🎯 treino CEBRASPE com troca de conceitos/literalidade · ⏱️ prazos e números · 🔀 não confunda · ⚖️ jurisprudência quando houver · 🔥 erros anteriores.</div>'+
  '<div class="tmut ts" style="margin-top:7px">Revisão espaçada pendente: <b>D+1 '+stages[1]+'</b> · <b>D+7 '+stages[7]+'</b> · <b>D+21 '+stages[21]+'</b>. O ciclo só avança quando os dispositivos disponíveis deste dia forem lidos.</div>'+
- '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px"><button class="btn" onclick="startLeituraQuiz()">🎯 Treinar CEBRASPE</button><button class="btn" onclick="completeDsoLawDay()">✅ Concluir dia e avançar</button></div>'+ 
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px"><button class="tbtn" onclick="startLeituraQuiz()">🎯 Treinar CEBRASPE</button><button class="tbtn" onclick="completeDsoLawDay()">✅ Concluir dia e avançar</button></div>'+ 
  '<div class="tmut" style="font-size:10px;margin-top:8px">A sequência segue os planos DSO. A plataforma usa o conteúdo jurídico atualizado do Banco de Leis; o PDF serve como roteiro de ordem e faixas.</div></div>';
  hoje.insertAdjacentHTML('beforebegin',html);
 }
@@ -7011,7 +7023,7 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 <!-- PMAL_DSO_READING_CARDS_V3_END -->
-\n<script id="pmal-review-hub-runtime">
+<script id="pmal-review-hub-runtime">
 (function(){
   function arr(v){if(!v)return[];if(v instanceof Set)return Array.from(v);if(Array.isArray(v))return v.slice();return Object.keys(v).filter(function(k){return v[k];});}
   function allQ(){return (typeof QQ!=='undefined'&&Array.isArray(QQ))?QQ:[];}
@@ -7068,7 +7080,7 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20260908"></script>
+<script src="interface.js?v=20261204"></script>
 
 
 </body>
