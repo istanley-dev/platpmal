@@ -202,8 +202,8 @@
 
     const title=home.querySelector('.ui-page-head h1');
     const sub=home.querySelector('.ui-page-head p');
-    if(title) title.textContent='Sua preparação PMAL';
-    if(sub) sub.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+    if(title) title.textContent='Hoje';
+    if(sub){const ex=(window.S&&S.plan&&S.plan.examDate)||PLAN.examDate,dl=Math.round((new Date(ex+'T12:00:00')-new Date(new Date().toDateString()+' 12:00'))/86400000);sub.textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(dl>0?' · faltam '+dl+' dias para a prova':'');}
 
     const heading=home.querySelector('.ui-section-heading');
     if(heading){

@@ -19,6 +19,20 @@
   .cl-fold>.cl-body{padding:0 4px 6px}
   .cl-fold>.cl-body>.card{border:0;background:transparent;margin:0}
   .tbtn:disabled{opacity:.45;cursor:not-allowed}
+  /* ===== modo enxuto ===== */
+  body.ui-ready #v-home .master-banner,
+  body.ui-ready #v-home .ui-note,
+  body.ui-ready #v-home .ui-review-panel,
+  body.ui-ready #v-home .ui-week-panel,
+  body.ui-ready #v-reviewhub .rh-kpis,
+  body.ui-ready #v-stats .cl-empty-card{display:none!important}
+  body.ui-ready #v-home .ui-today-grid{display:block}
+  body.ui-ready #v-home .ui-aside{margin-top:14px}
+  body.ui-ready #v-home .ui-day-panel{padding:14px 16px}
+  body.ui-ready #v-home .ui-eyebrow{opacity:.75}
+  body.ui-ready #v-crono .hcard p,body.ui-ready #v-crono .cr-jump{display:none}
+  body.ui-ready #v-crono .hcard{padding:16px 18px;margin-bottom:12px}
+  body.ui-ready .view .card,body.ui-ready .view .rh-section{border-color:rgba(255,255,255,.06)}
   /* Hoje */
   .master-banner p{font-size:.85rem}
   .master-law-hist .master-badges{gap:5px}
@@ -36,6 +50,7 @@
   #v-reviewhub .rh-row-right{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-shrink:0;margin:0!important}
   #v-reviewhub .rh-mini{min-height:38px;padding:6px 12px}
   .cl-more-hidden{display:none!important}
+  #rh-error-groups:not([data-cl-open="1"]) > .rh-row:nth-child(n+7){display:none!important}
   .cl-more-btn{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px dashed var(--bd,#2b3a2e);background:transparent;color:var(--ink,#eef2ed);font-weight:700;font-size:13.5px;cursor:pointer}
   .rh-kpis{gap:8px}
   /* Progresso */
@@ -63,6 +78,12 @@
     d.querySelector('.cl-body').appendChild(el);
     return d;
   }
+  // Quando o app rola até um card recolhido (ex.: "Ver blocos"), abre a dobra antes.
+  function openOnScroll(d, el) {
+    if (!d || !el || el.__clScroll) return;
+    const orig = el.scrollIntoView.bind(el); el.__clScroll = true;
+    el.scrollIntoView = function () { d.open = true; return orig.apply(null, arguments); };
+  }
   function setSub(d, text) { if (d) { const s = d.querySelector('.cl-sub'); if (s && s.textContent !== text) s.textContent = text; } }
   const fmtDate = k => k && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(0, 4) : 'não definida';
 
@@ -81,6 +102,10 @@
       const t = phCard.querySelector('.cb-t'); if (t) t.style.display = 'none';
       fold(phCard, '🧭 As 4 fases até a prova', 'Em qual fase você está e o que muda em cada uma', 'phases');
     }
+    const ad = document.getElementById('adaptive-card');
+    if (ad && !ad.closest('.cl-fold')) { const t = ad.querySelector('.cb-t'); if (t) t.style.display = 'none'; openOnScroll(fold(ad, '🧭 Blocos de hoje (detalhes)', 'Os mini-simulados do dia, grupo por grupo', 'adaptive'), ad); }
+    const lc = document.getElementById('leitura-card');
+    if (lc && !lc.closest('.cl-fold')) { const t = lc.querySelector('.cb-t'); if (t) t.style.display = 'none'; openOnScroll(fold(lc, '⚖️ Lei seca do dia', 'Leitura, fixação e questões dos artigos', 'law'), lc); }
     const book = document.getElementById('pmal-law-book-nav');
     if (book && !book.closest('.cl-fold')) fold(book, '📖 Navegar pelo livro', 'Todos os dias do ciclo de lei seca', 'book');
 
@@ -114,7 +139,7 @@
     v.querySelectorAll(':scope > .rh-section').forEach(sec => {
       const h = sec.querySelector('.rh-section-h b'); if (!h) return;
       const t = h.textContent;
-      if (/Revisões salvas|Caderno de Erros|Matérias e assuntos para priorizar/.test(t) && !sec.closest('.cl-fold')) {
+      if (/Revisões programadas|Revisões salvas|Caderno de Erros|Matérias e assuntos para priorizar/.test(t) && !sec.closest('.cl-fold')) {
         const sub = (sec.querySelector('.rh-section-h span') || {}).textContent || '';
         const hd = sec.querySelector('.rh-section-h'); if (hd) hd.style.display = 'none';
         fold(sec, t.trim(), sub.trim(), 'rh-' + t.length);
@@ -125,7 +150,13 @@
   function cleanStats() {
     const v = document.getElementById('v-stats'); if (!v) return;
     v.querySelectorAll('.card .slbl').forEach(l => {
-      if (/^OPÇÕES/.test(l.textContent.trim())) { const c = l.closest('.card'); if (c && !c.closest('.cl-fold')) { l.style.display = 'none'; fold(c, '⚙️ Opções avançadas', 'Novo ciclo, IA e geração de questões', 'opts'); } }
+      if (/relatório semanal/i.test(l.textContent)) { const c = l.closest('.card'); if (c && !c.closest('.cl-fold')) { l.style.display = 'none'; fold(c, '📅 Relatório da semana', 'Questões, líquido, chutes e revisões vencidas', 'weekly'); } }
+    });
+    const ring = v.querySelector('.sr.rc'); const rc = ring && ring.closest('.card');
+    if (rc && !rc.closest('.cl-fold')) fold(rc, '📊 Acertos e erros no total', 'Gráfico geral do seu desempenho', 'ring');
+    v.querySelectorAll('#stats-bd > .card').forEach(c => { if (/^Faça um simulado para ver seu progresso/.test(c.textContent.trim())) c.classList.add('cl-empty-card'); });
+    v.querySelectorAll('.card .slbl').forEach(l => {
+      if (/^opções/i.test(l.textContent.trim())) { const c = l.closest('.card'); if (c && !c.closest('.cl-fold')) { l.style.display = 'none'; fold(c, '⚙️ Opções avançadas', 'Novo ciclo, IA e geração de questões', 'opts'); } }
     });
   }
 
