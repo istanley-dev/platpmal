@@ -84,10 +84,17 @@
 
     // O radar escolhe matérias prioritárias; o tópico fraco influencia o
     // mini-simulado, sem limitar todo o bloco a um assunto.
-    const rankedAll=candidates.slice().sort((a,b)=>
-      (topicScore(b,radar)+priority(b)+rotationBonus(b))-
-      (topicScore(a,radar)+priority(a)+rotationBonus(a))
-    );
+    // Segue o cronograma: matérias do dia primeiro, depois revisões espaçadas
+    // (D+7/D+14…) e, por fim, o rodízio diário. Assim o plano não repete as
+    // mesmas matérias todo dia.
+    const order=typeof window.dailySubjectOrder==='function'?window.dailySubjectOrder(data.date):[];
+    const daySubs=order.fixed||0;
+    const rotScore=t=>{const i=order.findIndex(x=>norm(x)===norm(t.item.subject||t.title));
+      if(i<0)return priority(t)+topicScore(t,radar)*.05;
+      if(i<daySubs)return 1000-i*10;
+      if(t.item.kind==='maintenance')return 600+topicScore(t,radar)*.05;
+      return 400-i*10;};
+    const rankedAll=candidates.slice().sort((a,b)=>rotScore(b)-rotScore(a));
     const port=all.filter(t=>isPortuguese(t)&&!['combat','recent'].includes(t.item&&t.item.kind)).sort((a,b)=>
       (topicScore(b,radar)+priority(b)+rotationBonus(b))-
       (topicScore(a,radar)+priority(a)+rotationBonus(a))

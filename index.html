@@ -3871,6 +3871,31 @@ function advancedMaintenanceItems(targetKey,excluded){
   var target=dateFromKey(targetKey).getTime(),latest={};Object.keys(S.studyHistory||{}).forEach(function(k){if(k>=targetKey)return;studySubjects(k).forEach(function(r){if(r.subject==='Matemática'||excluded[r.subject])return;(r.topics||['Revisão geral']).forEach(function(t){var key=r.subject+'▸'+t;if(!latest[key]||k>latest[key].sourceDate)latest[key]={subject:r.subject,topic:t,kind:'advanced',sourceDate:k,study:r,reasons:['Conteúdo antigo em manutenção']};});});});
   return Object.values(latest).map(function(x){x.age=Math.floor((target-dateFromKey(x.sourceDate).getTime())/DIA_MS);x.priority=studyClass(x.study).priority;return x;}).filter(function(x){return x.age>=14;}).sort(function(a,b){return a.priority-b.priority||b.age-a.age||incidenceScore({m:a.subject,a:a.topic})-incidenceScore({m:b.subject,a:b.topic});}).slice(0,3);
 }
+// Ordem diária das matérias: Português todo dia, depois as matérias do dia no
+// cronograma semanal e, por último, um rodízio ponderado pela incidência que
+// evita repetir sempre as mesmas matérias nos dias com vaga livre.
+function dailySubjectOrder(targetKey,shallow){
+  targetKey=targetKey||localDateKey(new Date());
+  var out=['Língua Portuguesa'],plan,weak=null;
+  try{plan=scheduleForDate(targetKey);weak=dayPlan(targetKey).weak;}catch(e){plan={subs:[]};}
+  (plan.subs||[]).forEach(function(x){if(out.indexOf(x)<0)out.push(x);});
+  var dist=(typeof SIM_DIST==='object'&&SIM_DIST)||{},subjects=Object.keys(dist).filter(function(x){return x!=='Língua Portuguesa';});
+  if(!subjects.length){out.fixed=out.length;return out;}
+  // Vagas livres (sábado 1, domingo 2) seguem um ciclo de 4 semanas pela
+  // incidência; a Legislação Institucional, que não tem dia fixo, entra 2x.
+  var cycle=['Matemática','Noções de Informática','Conhecimentos de Alagoas','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Legislação Institucional PMAL','Direitos Humanos','Direito Penal Militar','Legislação Penal Especial','Legislação Institucional PMAL'].filter(function(x){return subjects.indexOf(x)>=0;});
+  subjects.forEach(function(x){if(cycle.indexOf(x)<0)cycle.push(x);});
+  var epoch=Date.UTC(2026,0,5),t=dateFromKey(targetKey),day=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-epoch)/86400000);
+  day=Math.max(0,day);var wd=t.getDay(),busy=plan.subs||[],free=Math.max(0,2-busy.length);
+  var next=[];try{next=(scheduleForDate(shiftDateKey(targetKey,1)).subs||[]).concat(shallow?(scheduleForDate(shiftDateKey(targetKey,-1)).subs||[]):(function(o){return o.slice(1,o.fixed);})(dailySubjectOrder(shiftDateKey(targetKey,-1),true)));}catch(e){}
+  var start=Math.floor(day/7)*3+(wd===0?1:0);
+  for(var i=0;i<cycle.length&&free>0;i++){var x=cycle[(start+i)%cycle.length];if(out.indexOf(x)<0&&busy.indexOf(x)<0&&next.indexOf(x)<0){out.push(x);free--;}}
+  out.fixed=out.length;
+  // O ponto fraco (fase 2+) vem logo depois: entra quando sobra vaga.
+  if(weak&&out.indexOf(weak)<0)out.push(weak);
+  for(var j=0;j<cycle.length;j++){var y=cycle[(start+j)%cycle.length];if(out.indexOf(y)<0)out.push(y);}
+  return out;
+}
 function buildAdaptiveDay(targetKey){
   ensureStudyState();targetKey=targetKey||localDateKey(new Date());var bySubject={};
   function add(subject,kind,sourceDate,rec,reason,offset){
@@ -3881,7 +3906,7 @@ function buildAdaptiveDay(targetKey){
   [1,3,7,14,21,30].forEach(function(offset){var source=shiftDateKey(targetKey,-offset);studySubjects(source).forEach(function(r){var cls=studyClass(r);if(cls.intervals.indexOf(offset)<0)return;add(r.subject,'d'+offset,source,r,'Revisão D+'+offset+' · '+cls.label,offset);});});
   var combat=errorCombatItems(targetKey),standaloneCombat=[];combat.forEach(function(c){var x=bySubject[c.subject];if(!x){standaloneCombat.push(c);return;}x.kind='combat';x.topic=x.topic||c.topic;x.combatTopics=mergeUnique(x.combatTopics,[c.topic]);x.errorCount=(x.errorCount||0)+c.errorCount;x.lastError=Math.max(x.lastError||0,c.lastError);x.reasons=mergeUnique(x.reasons,c.reasons);});
   var incidence={};QQ.forEach(function(q){if(!q.m||q.missingContext)return;incidence[q.m]=(incidence[q.m]||0)+1;});
-  Object.keys(incidence).sort(function(a,b){return incidenceScore({m:b,a:b})-incidenceScore({m:a,a:a})||incidence[b]-incidence[a];}).forEach(function(subject){if(bySubject[subject])return;add(subject,'incidence',null,null,'Incidência CEBRASPE');});
+  (function(){var order=dailySubjectOrder(targetKey),pos=function(x){var i=order.indexOf(x);return i<0?999:i;};return Object.keys(incidence).sort(function(a,b){return pos(a)-pos(b)||incidenceScore({m:b,a:b})-incidenceScore({m:a,a:a})||incidence[b]-incidence[a];});})().forEach(function(subject){if(bySubject[subject])return;add(subject,'incidence',null,null,'Incidência CEBRASPE');});
   var groups={recent:[],combat:standaloneCombat,maintenance:[],incidence:[],math:[]},excluded={};
   Object.keys(bySubject).forEach(function(m){var x=bySubject[m];excluded[m]=true;if(m==='Matemática'){groups.math.push(x);return;}if(x.kind==='combat')groups.combat.push(x);else if(x.kind==='d1'||x.kind==='d3')groups.recent.push(x);else if(x.kind==='d7'||x.kind==='d14'||x.kind==='d21'||x.kind==='d30')groups.maintenance.push(x);else groups.incidence.push(x);});
   groups.maintenance=groups.maintenance.concat(advancedMaintenanceItems(targetKey,excluded));
@@ -7080,7 +7105,7 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261204b"></script>
+<script src="interface.js?v=20261206a"></script>
 <script src="interface-clean.js?v=20261204c"></script>
 <script src="interface-dash.js?v=20261204c"></script>
 
