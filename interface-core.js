@@ -38,7 +38,7 @@
     else {baseNav(route);syncNavigation(state.active);}
   }
   function syncNavigation(id){
-    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':['reviewhub','simrev'].includes(id)?'reviewhub':id==='home'?'home':'more';
+    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':['reviewhub','simrev'].includes(id)?'reviewhub':id==='resumao'?'home':id==='home'?'home':'more';
     document.querySelectorAll('.ui-side-nav [data-ui-route]').forEach(b=>{
       const selected=b.dataset.uiRoute===id||(b.dataset.uiRoute==='practice'&&group==='practice');
       if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -116,6 +116,8 @@
       const topic=item.topic||(item.study&&item.study.topics||[]).slice(0,2).join(' · ');
       return {id:'adaptive-'+index,title:item.subject,subtitle:(topic?topic+' · ':'')+kind,detail:adaptiveItemDesc(item),minutes,done,item,index,type:'adaptive'};
     });
+    const rs=typeof window.resumaoTaskInfo==='function'?window.resumaoTaskInfo():null;
+    if(rs)tasks.push({id:'resumao',title:rs.title,subtitle:rs.subtitle,minutes:rs.minutes,done:rs.done,type:'resumao',chunk:rs.id});
     tasks.push({id:'reading',title:'Leitura de lei seca',subtitle:'Meta diária do Banco de Leis',minutes:25,done:leituraDoDiaFeita(),type:'reading'});
     if(status.p.extra==='sim')tasks.push({id:'sim',title:'Simulado CEBRASPE',subtitle:'Treino completo',minutes:0,done:!!S.daily.sim,type:'sim'});
     if(status.p.extra==='rev')tasks.push({id:'weekrev',title:'Revisão dos erros da semana',subtitle:'Questões intercaladas dos últimos 7 dias',minutes:30,done:!!S.daily.rev,type:'weekrev'});
@@ -162,6 +164,7 @@
     else if(task.type==='essay')navigate('redacao');
     else if(task.type==='sim')openSimuladoSelector();
     else if(task.type==='weekrev')startWeekReview();
+    else if(task.type==='resumao')window.openResumao();
   }
   function renderReviewSummary(){
     const data=taskData(),pending=data.tasks.filter(t=>t.type==='adaptive'&&!t.done&&t.item.kind!=='dso');

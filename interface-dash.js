@@ -101,9 +101,11 @@
     const lab = (t, title, sub) => Object.assign({}, t, { title: title, subtitle: sub != null ? sub : t.subtitle });
     if (d1) out.push(lab(d1, 'Revisão de ontem (D-1)', d1.title + (d1.subtitle ? ' · ' + d1.subtitle.replace(/ · Revisão adaptativa$/, '') : '')));
     if (er) out.push(lab(er, 'Caderno de erros', er.title + (er.subtitle ? ' · ' + er.subtitle.replace(/ · Revisão adaptativa$/, '') : '')));
+    const rs = all.find(t => t.type === 'resumao');
+    if (rs) out.push(rs);
     if (weekend) extras.forEach(t => out.push(t));
     all.filter(t => ids.has(t.id)).forEach(t => out.push(lab(t, t.title, 'Mini-simulado de até 12 questões' + (weekend ? ' · opcional' : ''))));
-    if (reading) out.push(lab(reading, 'Lei seca do dia'));
+    if (reading && !rs && !(window.resumaoActive && window.resumaoActive())) out.push(lab(reading, 'Lei seca do dia'));
     if (!weekend) extras.forEach(t => out.push(t));
     return out.length ? out : all;
   }
@@ -136,7 +138,7 @@
       '<div class="dz-card"><div class="dz-h"><h2>⚡ Acesso rápido</h2></div><div class="dz-quick">' +
         '<button type="button" class="dz-q q1" data-ui-route="practice"><span class="ic">🎯</span>Resolver questões</button>' +
         '<button type="button" class="dz-q q2" data-ui-route="reviewhub"><span class="ic">❌</span>Revisar erros</button>' +
-        '<button type="button" class="dz-q q3" data-ui-task="reading"><span class="ic">⚖️</span>Lei seca</button>' +
+        (window.RESUMAO_CHUNKS ? '<button type="button" class="dz-q q3" onclick="openResumao()"><span class="ic">📖</span>Resumão</button>' : '<button type="button" class="dz-q q3" data-ui-task="reading"><span class="ic">⚖️</span>Lei seca</button>') +
         '<button type="button" class="dz-q q4" onclick="openSimuladoSelector()"><span class="ic">📝</span>Simulado</button></div></div>' +
       '<div class="dz-card"><div class="dz-h"><h2>📊 Desempenho</h2><button type="button" class="dz-link" data-ui-route="stats">Detalhes →</button></div><div class="dz-rings">' +
         ring(acc, '#22c55e', 'Acertos gerais', d.log.length ? acc + '%' : '—') +
@@ -156,5 +158,6 @@
       .observe(document.body, { childList: true, subtree: true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(true); });
   }
+  window.PmalDash = { render: render };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

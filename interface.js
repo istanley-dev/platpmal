@@ -105,13 +105,17 @@
     }
 
     // Uma sessão por matéria, representada pelo tópico mais prioritário.
+    // Dia de Resumão: além de Português, só entra revisão espaçada vencida
+    // (a matéria do bloco é treinada nas questões do trecho).
+    const rs=!!order.resumao,maxN=rs?2:PLAN.maxSubjects;
     for(const t of rankedAll){
-      if(chosen.length>=PLAN.maxSubjects)break;
+      if(chosen.length>=maxN)break;
+      if(rs&&rotScore(t)<600)continue;
       const sk=norm(t.title);
       if(usedSubjects.has(sk))continue;
       chosen.push(t);usedSubjects.add(sk);
     }
-    return chosen.slice(0,PLAN.maxSubjects);
+    return chosen.slice(0,maxN);
   }
 
   function mixedSubjectPool(subject,radar){
@@ -445,7 +449,7 @@
 
   function loadCore(){
     const s=document.createElement('script');
-    s.src='interface-core.js?v=20261206a';
+    s.src='interface-core.js?v=20261206b';
     s.onload=afterCore;
     s.onerror=()=>console.error('[PMAL] Falha ao carregar interface-core.js');
     document.head.appendChild(s);

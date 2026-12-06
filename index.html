@@ -887,6 +887,11 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
   </div></div>
 </div>
 
+<div id="v-resumao" class="view">
+  <div class="hcard"><h2>📖 Resumão Reta Final</h2><p>Leia o bloco do dia no seu PDF e treine as questões do mesmo assunto.</p></div>
+  <div class="card mb12"><div class="cb" id="rs-body"></div></div>
+</div>
+
 <div id="v-simrev" class="view">
   <div class="hcard"><h2>📋 Correção do simulado</h2><p id="simrev-sub">Erros, brancos e acertos, com gabarito e comentário.</p></div>
   <div class="card mb12"><div class="cb"><div id="simrev-body" class="simcorr"></div>
@@ -3887,6 +3892,7 @@ function dailySubjectOrder(targetKey,shallow){
   var out=['Língua Portuguesa'],plan,weak=null;
   try{plan=scheduleForDate(targetKey);weak=dayPlan(targetKey).weak;}catch(e){plan={subs:[]};}
   (plan.subs||[]).forEach(function(x){if(out.indexOf(x)<0)out.push(x);});
+  if(plan.resumao||(dateFromKey(targetKey).getDay()===0&&typeof window.resumaoActive==='function'&&window.resumaoActive(targetKey))){out.fixed=1;out.resumao=plan.resumao||'domingo';return out;}
   var dist=(typeof SIM_DIST==='object'&&SIM_DIST)||{},subjects=Object.keys(dist).filter(function(x){return x!=='Língua Portuguesa';});
   if(!subjects.length){out.fixed=out.length;return out;}
   // Vagas livres (sábado 1, domingo 2) seguem um ciclo de 4 semanas pela
@@ -4529,7 +4535,8 @@ function renderCrono(){
   const wd=new Date().getDay(),todayKey=localDateKey(new Date()),weekStart=shiftDateKey(todayKey,-wd);
   const monday=shiftDateKey(todayKey,-((wd+6)%7));
   document.getElementById('crono-week').innerHTML=[0,1,2,3,4,5,6].map(j=>{const k=shiftDateKey(monday,j),i=dateFromKey(k).getDay(),w=scheduleForDate(k),dt=dateFromKey(k);
-    const what=w.extra==='sim'?'🎯 Simulado CEBRASPE'+(w.extra2==='red'?' + 📝 redação':''):w.extra==='rev'?'🔁 Revisão dos erros da semana + lei seca':w.extra==='red'?'📝 Redação + revisão':'📚 3 matérias do plano adaptativo + revisão de ontem + erros + lei seca';
+    const study=w.resumao?esc(w.note)+' + Português':'📚 Português + '+(w.subs||[]).map(abbr).join(' + ');
+    const what=w.extra==='sim'?'🎯 Simulado CEBRASPE'+(w.extra2==='red'?' + 📝 redação':''):w.extra==='red'?'📝 Redação + revisão':study+(w.extra==='rev'?' + 🔁 erros da semana':'');
     return '<div class="wrow'+(k===todayKey?' today':'')+'"><div class="wr-d"><b>'+WDN[i]+'</b><span>'+String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')+'</span></div><div class="wr-t">'+what+(k===todayKey?' <em>· hoje</em>':'')+'</div></div>';
   }).join('');
   document.getElementById('crono-phases').innerHTML=renderPhasePlan(d.ph);
@@ -7115,12 +7122,19 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261206b"></script>
+<script src="interface.js?v=20261206c"></script>
 <script src="interface-clean.js?v=20261204c"></script>
-<script src="interface-dash.js?v=20261204c"></script>
+<script src="interface-dash.js?v=20261206a"></script>
 
 
 <script id="pmal-sim-review">
+// Dados novos (correções de simulado e Resumão) ficam numa chave própria,
+// sem mexer no formato da chave principal 'pmal26'.
+(function(){
+  try{var x=JSON.parse(localStorage.getItem('pmal26_extra')||'{}');if(Array.isArray(x.simReviews))S.simReviews=x.simReviews;if(x.resumao&&typeof x.resumao==='object')S.resumao=x.resumao;}catch(e){}
+  var baseSS=SS;
+  SS=window.SS=function(){var r=baseSS.apply(this,arguments);try{localStorage.setItem('pmal26_extra',JSON.stringify({simReviews:S.simReviews||[],resumao:S.resumao||null}));}catch(e){}return r;};
+})();
 // Ordem da prova (padrão CEBRASPE do edital): P1 Português, Matemática,
 // Informática, Alagoas; P2 na ordem do edital. Itens do mesmo texto ficam juntos.
 var SIM_EDITAL_ORDER=['Língua Portuguesa','Matemática','Noções de Informática','Conhecimentos de Alagoas','Direitos Humanos','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Direito Penal Militar','Direito Processual Penal Militar','Legislação Penal Especial','Legislação Institucional PMAL'];
@@ -7230,6 +7244,136 @@ function orderSimByEdital(arr){
    '.sc-ctx summary{font-size:11.5px;color:var(--mut);cursor:pointer;margin:4px 0}.sc-ctx div{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:240px;overflow:auto}'+
    '.sc-more{width:100%;margin-top:8px}.sc-empty{color:var(--mut);font-size:12px}.sc-hub-btns{display:flex;gap:6px}';
   document.head.appendChild(st);
+})();
+</script>
+<script id="pmal-resumao">
+// Roteiro do Resumão (reta final): cada dia de seg a sáb tem um bloco de
+// páginas do PDF do aluno. O texto do PDF NÃO é copiado aqui: a plataforma só
+// indica as páginas, cobra questões do mesmo assunto e aponta onde reler.
+var RESUMAO_CHUNKS=[{"id": "pm", "t": "Português (dicas Cebraspe: interpretação, crase, reescrita, termos da oração, vozes) + Matemática (questões comentadas)", "s": [{"m": "Língua Portuguesa", "a": 3, "b": 11, "re": "Interpreta|Semântica|Crase|Reescrita|Vozes|Sintaxe|Tipologia|Colocação|Partícula"}, {"m": "Matemática", "a": 12, "b": 24, "re": ""}]},{"id": "m1", "t": "Aplicação da lei penal militar, crime militar (art. 9º), tentativa, excludentes e concurso de agentes", "s": [{"m": "Direito Penal Militar", "a": 462, "b": 479, "re": "Aplicação|Conceito de Crime|Excludentes|Teoria do Crime|Iter"}]},{"id": "e1", "t": "Estatuto PMAL: conceitos, deveres, hierarquia e círculos", "s": [{"m": "Legislação Institucional PMAL", "a": 124, "b": 141, "re": "Estatuto|Hierarquia|Deveres"}]},{"id": "l1", "t": "Racismo, crimes hediondos, organização criminosa e tortura", "s": [{"m": "Legislação Penal Especial", "a": 203, "b": 221, "re": "Racismo|Hediond|Organização Criminosa|Tortura"}]},{"id": "d1", "t": "Administração pública, poderes, poder de polícia, serviços públicos e atos administrativos", "s": [{"m": "Direito Administrativo", "a": 293, "b": 311, "re": "Poder|Serviço|Atos|Princípios"}]},{"id": "i1", "t": "Windows, Word e funções do Excel", "s": [{"m": "Noções de Informática", "a": 25, "b": 45, "re": "Windows|Word|Excel|Edição"}]},{"id": "c1", "t": "Direitos e garantias fundamentais e nacionalidade", "s": [{"m": "Direito Constitucional", "a": 365, "b": 381, "re": "Direitos|Princípios Fundamentais|Nacionalidade"}]},{"id": "m2", "t": "Penas, agravantes e atenuantes, concurso de crimes, efeitos da condenação e medidas de segurança", "s": [{"m": "Direito Penal Militar", "a": 480, "b": 495, "re": "Penas|Iter Criminis e Concurso"}]},{"id": "a1", "t": "História (economia açucareira, 1817, Palmares) e geografia (vegetação, regiões, sertão)", "s": [{"m": "Conhecimentos de Alagoas", "a": 87, "b": 105, "re": "Histór|Palmares|Geogr"}]},{"id": "k1", "t": "CPPM: aplicação, polícia judiciária militar, IPM e prisão em flagrante", "s": [{"m": "Direito Processual Penal Militar", "a": 588, "b": 605, "re": "Lei Processual|IPM|Competência|Prisão"}]},{"id": "m3", "t": "Ação penal militar, extinção da punibilidade, prescrição, reabilitação e crimes contra a segurança externa", "s": [{"m": "Direito Penal Militar", "a": 496, "b": 512, "re": "Penas e Extinção|Aplicação"}]},{"id": "e2", "t": "Estatuto PMAL: promoções, afastamentos e início do Regulamento Disciplinar", "s": [{"m": "Legislação Institucional PMAL", "a": 142, "b": 162, "re": "Movimenta|Estatuto|Regulamento|Deserção"}]},{"id": "l2", "t": "Crimes ambientais, Estatuto do Desarmamento e Lei de Drogas", "s": [{"m": "Legislação Penal Especial", "a": 222, "b": 242, "re": "Ambient|Desarm|Drogas"}]},{"id": "d2", "t": "Contratos administrativos e licitação (Lei 14.133), parte 1", "s": [{"m": "Direito Administrativo", "a": 312, "b": 329, "re": "Contrat|Licita"}]},{"id": "i2", "t": "Atalhos do Excel e PowerPoint, redes, internet, buscas e navegadores", "s": [{"m": "Noções de Informática", "a": 46, "b": 66, "re": "Excel|PowerPoint|Internet|Navegador|Rede|Correio"}]},{"id": "dp", "t": "Código Penal (parte geral): princípios, lei no tempo e no espaço, crime impossível, excludentes e imputabilidade", "s": [{"m": "Direito Penal", "a": 185, "b": 202, "re": ""}]},{"id": "c2", "t": "Remédios constitucionais, direitos políticos e organização do Estado (União)", "s": [{"m": "Direito Constitucional", "a": 382, "b": 398, "re": "Remédios|Políticos|Organização do Estado"}]},{"id": "pp", "t": "Inquérito policial, arquivamento, ação penal, ANPP, queixa e representação", "s": [{"m": "Direito Processual Penal", "a": 422, "b": 439, "re": "Inquérito|Ação Penal"}]},{"id": "dh", "t": "Teoria dos direitos humanos e Pacto de San José (Comissão e Corte IDH)", "s": [{"m": "Direitos Humanos", "a": 440, "b": 461, "re": "Conceito|Interamericano|Princípios"}]},{"id": "m4", "t": "Motim, revolta, insubordinação, violência contra superior, deserção e insubmissão", "s": [{"m": "Direito Penal Militar", "a": 513, "b": 532, "re": "Autoridade e Disciplina|Deserção"}]},{"id": "e3", "t": "Regulamento Disciplinar: transgressões, punições, comportamento e recompensas", "s": [{"m": "Legislação Institucional PMAL", "a": 163, "b": 184, "re": "Regulamento|Conselho|Disciplina"}]},{"id": "l3", "t": "Maria da Penha, CTB, ECA, abuso de autoridade e violência institucional", "s": [{"m": "Legislação Penal Especial", "a": 243, "b": 262, "re": "Maria da Penha|Trânsito|ECA|Criança|Abuso"}]},{"id": "d3", "t": "Licitação (parte 2), sanções, bens públicos, administração direta e indireta", "s": [{"m": "Direito Administrativo", "a": 330, "b": 346, "re": "Licita|Bens|Organização"}]},{"id": "m5", "t": "Crimes militares contra a pessoa: homicídio, lesão, honra, liberdade e dignidade sexual", "s": [{"m": "Direito Penal Militar", "a": 533, "b": 551, "re": "Pessoa"}]},{"id": "a2", "t": "Organização político-administrativa, municípios, economia, turismo e cultura", "s": [{"m": "Conhecimentos de Alagoas", "a": 106, "b": 123, "re": "Organiza|Econom|Cultura|Municíp|Turismo|Patrim"}]},{"id": "k2", "t": "Prisão preventiva, menagem, processos especiais (deserção) e conselhos de justiça", "s": [{"m": "Direito Processual Penal Militar", "a": 606, "b": 623, "re": "Prisão e Menagem|Conselhos|Ação Penal Militar|Processos|Sentença|Habeas"}]},{"id": "m6", "t": "Crimes militares contra o patrimônio e a incolumidade pública", "s": [{"m": "Direito Penal Militar", "a": 552, "b": 568, "re": "Patrimônio|Pessoa e Outros"}]},{"id": "i3", "t": "Redes sociais, nuvem, arquivos e pastas, segurança, backup e vírus", "s": [{"m": "Noções de Informática", "a": 67, "b": 86, "re": "Nuvem|Backup|Segurança|Malware|Arquivo|Pasta"}]},{"id": "c3", "t": "Estados, municípios, intervenção e defesa do Estado (sítio, defesa e segurança pública)", "s": [{"m": "Direito Constitucional", "a": 399, "b": 421, "re": "Organização do Estado|Intervenção|Estado de Defesa|Segurança Pública"}]},{"id": "e4", "t": "Lei Orgânica Nacional das PMs (Lei 14.751/2023)", "s": [{"m": "Legislação Institucional PMAL", "a": 277, "b": 292, "re": "Orgânica|Organização e Missão"}]},{"id": "l4", "t": "Prisão temporária, Juizados Especiais (9.099 e 10.259) e prazos do CPP", "s": [{"m": "Direito Processual Penal", "a": 263, "b": 276, "re": "Prisão|Temporária|Princípios"}]},{"id": "d4", "t": "Estatais, agências, paraestatais, controle da administração e responsabilidade do Estado", "s": [{"m": "Direito Administrativo", "a": 347, "b": 364, "re": "Organização|Controle|Responsabilidade"}]},{"id": "m7", "t": "Crimes contra a administração e a justiça militar; crimes impropriamente militares", "s": [{"m": "Direito Penal Militar", "a": 569, "b": 587, "re": "Administração Militar|Conceito de Crime"}]}];
+var RESUMAO_START='2026-12-07';
+(function(){
+  function st(){if(!S.resumao||typeof S.resumao!=='object')S.resumao={on:true,read:{},q:{}};S.resumao.read=S.resumao.read||{};S.resumao.q=S.resumao.q||{};if(S.resumao.on===undefined)S.resumao.on=true;return S.resumao;}
+  function pages(c){return c.s.reduce(function(n,s){return n+s.b-s.a+1;},0);}
+  function range(c){var a=c.s[0].a,b=c.s[c.s.length-1].b;return 'p. '+a+'–'+b;}
+  function subs(c){return c.s.map(function(s){return s.m;});}
+  function isSun(k){return dateFromKey(k).getDay()===0;}
+  function idx(id){for(var i=0;i<RESUMAO_CHUNKS.length;i++)if(RESUMAO_CHUNKS[i].id===id)return i;return -1;}
+  function slots(a,b){var n=0,k=a;while(k<b){k=shiftDateKey(k,1);if(!isSun(k))n++;}return n;}
+  function firstUnread(){var r=st().read;for(var i=0;i<RESUMAO_CHUNKS.length;i++)if(!r[RESUMAO_CHUNKS[i].id])return i;return -1;}
+  function readToday(today){var r=st().read,best=-1,bt=0;RESUMAO_CHUNKS.forEach(function(c,i){var t=r[c.id];if(t&&localDateKey(new Date(t))===today&&t>bt){bt=t;best=i;}});return best;}
+  function todayIndex(){
+    var today=localDateKey(new Date());
+    if(!st().on||today<RESUMAO_START||isSun(today))return -1;
+    var rt=readToday(today),fu=firstUnread();
+    return rt>=0?rt:fu;
+  }
+  function indexForDate(key){
+    var R=st();if(!R.on||isSun(key)||key<RESUMAO_START||key>=DATA_ALVO_PROVA)return -1;
+    var today=localDateKey(new Date());
+    if(key<today){var i0=slots(RESUMAO_START,key)-(isSun(RESUMAO_START)?1:0);return i0<RESUMAO_CHUNKS.length?i0:-1;}
+    var base=todayIndex();
+    if(key===today)return base;
+    var fu=firstUnread();if(fu<0)return -1;
+    var start=base>=0?base:fu-1;if(base>=0&&R.read[RESUMAO_CHUNKS[base].id]&&base!==fu)start=Math.max(base,fu-1);
+    var i=start+slots(today<RESUMAO_START?shiftDateKey(RESUMAO_START,-1):today,key);
+    return i<RESUMAO_CHUNKS.length?i:-1;
+  }
+  function plannedIndex(key){return isSun(key)||key<RESUMAO_START?-1:slots(RESUMAO_START,key)-(isSun(RESUMAO_START)?1:0);}
+  function behind(){var today=localDateKey(new Date());if(today<RESUMAO_START)return 0;var p=plannedIndex(isSun(today)?shiftDateKey(today,-1):today);var read=RESUMAO_CHUNKS.filter(function(c){return st().read[c.id];}).length;return Math.max(0,Math.min(p+1,RESUMAO_CHUNKS.length)-read);}
+  window.resumaoForDate=function(key){var i=indexForDate(key);return i>=0?RESUMAO_CHUNKS[i]:null;};
+  window.resumaoActive=function(key){key=key||localDateKey(new Date());return !!st().on&&key>=RESUMAO_START&&key<DATA_ALVO_PROVA&&firstUnread()>=0;};
+  window.resumaoToday=function(){var i=todayIndex();return i>=0?RESUMAO_CHUNKS[i]:null;};
+  window.resumaoLabel=function(c){return '📖 Resumão '+range(c);};
+  window.resumaoChunkFor=function(q){
+    if(!q)return null;var a=String(q.a||'');
+    for(var i=0;i<RESUMAO_CHUNKS.length;i++){var c=RESUMAO_CHUNKS[i];for(var j=0;j<c.s.length;j++){var s=c.s[j];if(s.m===q.m&&s.re&&new RegExp(s.re,'i').test(a))return {c:c,s:s};}}
+    for(var k=0;k<RESUMAO_CHUNKS.length;k++){var c2=RESUMAO_CHUNKS[k];for(var m=0;m<c2.s.length;m++){if(c2.s[m].m===q.m&&!c2.s[m].re)return {c:c2,s:c2.s[m]};}}
+    return null;
+  };
+  // O cronograma passa a seguir o Resumão nos dias com bloco.
+  var baseSchedule=scheduleForDate;
+  scheduleForDate=window.scheduleForDate=function(key){
+    key=key||localDateKey(new Date());var base=baseSchedule(key);
+    var c;try{c=window.resumaoForDate(key);}catch(e){c=null;}
+    if(!c)return base;
+    var sb=subs(c);
+    return Object.assign({},base,{subs:sb.slice(),primary:sb.slice(),maintenance:[],note:resumaoLabel(c)+' · '+c.t,resumao:c.id});
+  };
+  function questionPool(c,n){
+    var seen={};(S.ha||[]).forEach(function(a){seen[a.id]=(seen[a.id]||0)+1;});
+    var out=[];
+    c.s.forEach(function(s){
+      var all=(window.QQ||[]).filter(function(q){return q.m===s.m&&questionUsable(q)&&!q.reviewOnly&&q.scope!=='review_only';});
+      var pick=s.re?all.filter(function(q){return new RegExp(s.re,'i').test(String(q.a||''));}):all;
+      if(pick.length<8)pick=all;
+      var want=Math.round(n/c.s.length);
+      pick=pick.map(function(q){return {q:q,k:(S.eids&&S.eids.has(q.id)?0:seen[q.id]?2:1)+Math.random()};}).sort(function(a,b){return a.k-b.k;}).slice(0,want).map(function(x){return x.q;});
+      out=out.concat(pick);
+    });
+    return typeof orderSimByEdital==='function'?orderSimByEdital(out):out;
+  }
+  window.startResumaoQuestions=function(id){
+    var c=RESUMAO_CHUNKS[idx(id)];if(!c)return;
+    var qs=questionPool(c,15);if(!qs.length){toast('Sem questões para este trecho.');return;}
+    S.reviewActive=null;S._adaptiveContext=null;S._resumaoCtx=c.id;S.mode='review';S.sim=false;S.sq=qs;S.ci=0;S.sa=[];S.round=(S.round||0)+1;
+    sv('quiz');renderQ();toast('Questões do trecho: '+qs.length);
+  };
+  window.markResumao=function(id,on){var R=st();if(on)R.read[id]=Date.now();else delete R.read[id];try{SS();}catch(e){}render();refreshHome();};
+  function refreshHome(){try{if(window.PmalInterface&&PmalInterface.renderToday)PmalInterface.renderToday();}catch(e){}try{if(window.PmalDash&&PmalDash.render)PmalDash.render(true);}catch(e){}}
+  // Fim do quiz do trecho: registra as questões feitas.
+  var baseShowRes=window.showRes;
+  if(typeof baseShowRes==='function'){showRes=window.showRes=function(){var id=S._resumaoCtx;S._resumaoCtx=null;var r=baseShowRes.apply(this,arguments);if(id&&(S.sa||[]).length){st().q[id]=Date.now();try{SS();}catch(e){}}return r;};}
+  // Erro na correção: aponta as páginas do Resumão para reler.
+  var baseFB=window.showFB;
+  if(typeof baseFB==='function'){showFB=window.showFB=function(q,ok){var r=baseFB.apply(this,arguments);try{
+    var el=document.getElementById('fb-resumao');
+    if(!el){var anchor=document.getElementById('fb-qen')||document.getElementById('fb-gb');if(!anchor)return r;el=document.createElement('div');el.id='fb-resumao';el.className='rs-fb';(anchor.closest('.card')||anchor.parentNode).appendChild(el);}
+    var m=window.resumaoChunkFor(q);
+    if(!ok&&m){el.style.display='';el.innerHTML='📖 Reler no Resumão: <b>p. '+m.s.a+'–'+m.s.b+'</b> · '+m.c.t.replace(/</g,'&lt;');}else{el.style.display='none';}
+  }catch(e){}return r;};}
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function fmt(k){var d=dateFromKey(k);return ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');}
+  function render(){
+    var box=document.getElementById('rs-body');if(!box)return;
+    var R=st(),readN=0,readP=0,tot=0;RESUMAO_CHUNKS.forEach(function(c){tot+=pages(c);if(R.read[c.id]){readN++;readP+=pages(c);}});
+    var b=behind(),today=localDateKey(new Date()),ti=todayIndex(),tc=ti>=0?RESUMAO_CHUNKS[ti]:null;
+    var left=RESUMAO_CHUNKS.length-readN,end=today,k=0;while(k<left){end=shiftDateKey(end,1);if(!isSun(end))k++;}
+    var pct=Math.round(readP/tot*100);
+    var html='<div class="rs-prog"><div class="rs-bar"><i style="width:'+pct+'%"></i></div><div class="rs-nums"><b>'+readP+'/'+tot+' págs</b><span>'+readN+'/'+RESUMAO_CHUNKS.length+' blocos · '+(left?(b?'<em class="late">'+b+' bloco(s) atrasado(s)</em>':'em dia')+' · fim previsto '+(end>=shiftDateKey(DATA_ALVO_PROVA,-3)?'<em class="late">'+fmt(end)+' (depois do prazo: dobre algum dia)</em>':fmt(end)):'concluído ✓')+'</span></div></div>';
+    if(tc){
+      var done=!!R.read[tc.id],qd=!!R.q[tc.id];
+      html+='<div class="rs-today"><div class="rs-eye">'+(isSun(today)?'Próximo bloco':'Bloco de hoje')+'</div><h3>'+range(tc)+' · '+pages(tc)+' págs</h3><p>'+esc(tc.t)+'</p>'+
+        '<div class="rs-steps"><button type="button" class="'+(done?'bs':'bp')+'" onclick="markResumao(\''+tc.id+'\','+(!done)+')">'+(done?'✓ Lido (desfazer)':'1 · Marcar como lido')+'</button>'+
+        '<button type="button" class="'+(done&&!qd?'bp':'bs')+'" onclick="startResumaoQuestions(\''+tc.id+'\')">'+(qd?'✓ ':'2 · ')+'Questões do trecho</button></div></div>';
+    }
+    if(!R.on)html+='<p class="rs-off">Roteiro pausado: o cronograma voltou ao rodízio semanal.</p>';
+    html+='<div class="rs-list">';
+    var cur=today<RESUMAO_START?shiftDateKey(RESUMAO_START,-1):today,planned={};
+    for(var d=0,key=cur;d<60;d++){key=shiftDateKey(key,1);var i=indexForDate(key);if(i>=0&&planned[i]===undefined)planned[i]=key;}
+    RESUMAO_CHUNKS.forEach(function(c,i){
+      var rd=R.read[c.id],when=rd?'lido '+fmt(localDateKey(new Date(rd))):(i===ti?'hoje':planned[i]?fmt(planned[i]):'');
+      html+='<label class="rs-row'+(rd?' done':'')+(i===ti?' now':'')+'"><input type="checkbox" '+(rd?'checked':'')+' onchange="markResumao(\''+c.id+'\',this.checked)"><span><b>'+range(c)+' · '+esc(c.s.map(function(s){return abbr(s.m);}).join(' + '))+'</b><small>'+esc(c.t)+'</small></span><em>'+when+(R.q[c.id]?' · questões ✓':'')+'</em></label>';
+    });
+    html+='</div><button type="button" class="bs rs-toggle" onclick="S.resumao.on=!S.resumao.on;SS();this.blur();window.__rsRender()">'+(R.on?'Pausar roteiro do Resumão':'Retomar roteiro do Resumão')+'</button>';
+    box.innerHTML=html;
+  }
+  window.__rsRender=function(){render();refreshHome();};
+  window.openResumao=function(){sv('resumao');render();window.scrollTo(0,0);};
+  window.resumaoTaskInfo=function(){
+    var c=window.resumaoToday();if(!c)return null;var R=st();
+    var read=!!R.read[c.id],q=!!R.q[c.id];
+    return {id:c.id,title:'Resumão '+range(c),subtitle:(read?(q?'Lido e treinado':'Lido · falta fazer as questões'):pages(c)+' págs')+' · '+c.t,done:read&&q,minutes:read?20:75,behind:behind()};
+  };
+  if(typeof document.createElement!=='function'||!document.head)return;
+  var css=document.createElement('style');css.textContent=
+   '.rs-prog{margin:4px 0 14px}.rs-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.rs-bar i{display:block;height:100%;background:var(--gold,#c2b07a)}'+
+   '.rs-nums{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--mut)}.rs-nums b{color:var(--ink);white-space:nowrap}.rs-nums .late{color:var(--dr);font-style:normal;font-weight:700}'+
+   '.rs-today{border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}.rs-eye{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:800}.rs-today h3{margin:4px 0;font-size:18px}.rs-today p{margin:0 0 10px;color:var(--mut);font-size:13px;line-height:1.45}'+
+   '.rs-steps{display:flex;gap:8px}.rs-steps button{flex:1;font-size:13px;padding:11px 8px;border-radius:12px}.rs-steps .bs,.rs-toggle{background:transparent!important;color:var(--ink)!important;border:1px solid var(--bd)!important}'+
+   '.rs-row{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--bd)}.rs-row input{margin-top:3px;width:18px;height:18px;accent-color:var(--gold,#c2b07a)}.rs-row span{flex:1;min-width:0}.rs-row b{display:block;font-size:13px}.rs-row small{display:block;color:var(--mut);font-size:11.5px;line-height:1.4}.rs-row em{font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap}.rs-row.done b{color:var(--mut);text-decoration:line-through}.rs-row.now{background:rgba(194,176,122,.08);border-radius:10px}'+
+   '.rs-toggle{width:100%;margin-top:14px}.rs-off{color:var(--mut);font-size:12px}.rs-fb{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--bd);font-size:12.5px;line-height:1.45}';
+  document.head.appendChild(css);
 })();
 </script>
 </body>
