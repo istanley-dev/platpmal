@@ -118,7 +118,7 @@
     });
     const rs=typeof window.resumaoTaskInfo==='function'?window.resumaoTaskInfo():null;
     if(rs)tasks.push({id:'resumao',title:rs.title,subtitle:rs.subtitle,minutes:rs.minutes,done:rs.done,type:'resumao',chunk:rs.id});
-    tasks.push({id:'reading',title:'Leitura de lei seca',subtitle:'Meta diária do Banco de Leis',minutes:25,done:leituraDoDiaFeita(),type:'reading'});
+    tasks.push({id:'reading',title:'Leitura de lei seca',subtitle:'Meta diária do Banco de Leis',minutes:(window.resumaoActive&&window.resumaoActive())?10:25,done:leituraDoDiaFeita(),type:'reading'});
     if(status.p.extra==='sim')tasks.push({id:'sim',title:'Simulado CEBRASPE',subtitle:'Treino completo',minutes:0,done:!!S.daily.sim,type:'sim'});
     if(status.p.extra==='rev')tasks.push({id:'weekrev',title:'Revisão dos erros da semana',subtitle:'Questões intercaladas dos últimos 7 dias',minutes:30,done:!!S.daily.rev,type:'weekrev'});
     if(status.p.extra==='red'||status.p.extra2==='red'||status.p.pendingEssay)tasks.push({id:'essay',title:'Redação',subtitle:status.p.pendingEssay?'Discursiva pendente':'Prática de escrita',minutes:0,done:!!S.daily.red,type:'essay'});

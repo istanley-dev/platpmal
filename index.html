@@ -7122,9 +7122,9 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261206c"></script>
+<script src="interface.js?v=20261206d"></script>
 <script src="interface-clean.js?v=20261204c"></script>
-<script src="interface-dash.js?v=20261206a"></script>
+<script src="interface-dash.js?v=20261206b"></script>
 
 
 <script id="pmal-sim-review">
@@ -7374,6 +7374,62 @@ var RESUMAO_START='2026-12-07';
    '.rs-row{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--bd)}.rs-row input{margin-top:3px;width:18px;height:18px;accent-color:var(--gold,#c2b07a)}.rs-row span{flex:1;min-width:0}.rs-row b{display:block;font-size:13px}.rs-row small{display:block;color:var(--mut);font-size:11.5px;line-height:1.4}.rs-row em{font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap}.rs-row.done b{color:var(--mut);text-decoration:line-through}.rs-row.now{background:rgba(194,176,122,.08);border-radius:10px}'+
    '.rs-toggle{width:100%;margin-top:14px}.rs-off{color:var(--mut);font-size:12px}.rs-fb{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--bd);font-size:12.5px;line-height:1.45}';
   document.head.appendChild(css);
+})();
+</script>
+<script id="pmal-lei-prioritaria">
+// Lei seca prioritária (reta final). O banco completo tem 65 faixas (~14 h de
+// leitura): não cabe até a prova junto com o Resumão. Enquanto o roteiro do
+// Resumão estiver ativo, a leitura diária segue esta lista do que o CEBRASPE
+// mais cobra em prova de PM (~9 min/dia), puxando primeiro a faixa da matéria
+// do bloco do Resumão. O restante continua disponível depois, na ordem normal.
+(function(){
+  var PRIO=[ // [ciclo, dia]
+    [1,1],[1,6],[1,5],[2,1],[1,14],[3,1],[1,17],[1,23],[2,12],[1,3],[2,2],[3,7],[1,18],[1,15],[2,5],[1,26],[1,12],[2,6],[3,2],[1,22],[1,19],[2,3],[1,20],[3,8],[1,2],[2,16],[1,25],[3,3],[1,16],[2,8],[3,9],
+    // depois, se sobrar tempo
+    [2,7],[2,14],[2,15],[1,21],[1,13],[3,4],[3,5],[3,6],[3,10],[3,11],[1,24],[1,27],[1,4],[2,4],[2,9],[1,8],[1,9],[1,7],[1,10],[1,11],[2,10],[2,11],[2,17],[2,20],[2,13],[2,18],[2,19],[2,24],[2,25],[2,21],[2,22],[2,23],[2,26],[1,28]];
+  var CORE=31;
+  var SUBJ={CF:'Direito Constitucional',CP:'Direito Penal',CPP:'Direito Processual Penal',CPM:'Direito Penal Militar',CPPM:'Direito Processual Penal Militar',CADH:'Direitos Humanos',Lei5346:'Legislação Institucional PMAL',RD:'Legislação Institucional PMAL',LO:'Legislação Institucional PMAL',L9099:'Direito Processual Penal',L7960:'Legislação Penal Especial',L14133:'Direito Administrativo'};
+  function active(){return typeof window.resumaoActive==='function'&&window.resumaoActive();}
+  function st(){if(!S.lawDso||typeof S.lawDso!=='object')S.lawDso={version:1,cycle:1,day:1,round:1,history:{}};if(!S.lawDso.history)S.lawDso.history={};if(!S.lawDso.prioDone)S.lawDso.prioDone={};return S.lawDso;}
+  function day(c,d){var p=window.PMAL_DSO_LAW_PLAN||[];for(var i=0;i<p.length;i++)if(p[i].cycle===c)return (p[i].days||[])[d-1]||null;return null;}
+  function subj(c,d){var x=day(c,d);if(!x)return '';var pre=((x.seg||[])[0]||[])[0]||'';return SUBJ[pre]||(/^L\d/.test(pre)?'Legislação Penal Especial':'');}
+  function done(c,d){var s=st();if(s.prioDone[c+'-'+d])return true;return Object.keys(s.history).some(function(k){var h=s.history[k];return h&&h.integral&&k.split('-').slice(1).join('-')===c+'-'+d;});}
+  function pickNext(){
+    var key=localDateKey(new Date()),subs=[];try{subs=scheduleForDate(key).subs||[];}catch(e){}
+    var open=PRIO.filter(function(x){return !done(x[0],x[1]);});if(!open.length)return null;
+    var core=open.filter(function(x){return PRIO.indexOf(x)<CORE;}),pool=core.length?core:open;
+    return pool.find(function(x){return subs.indexOf(subj(x[0],x[1]))>=0;})||pool[0];
+  }
+  function ensure(){
+    if(!active())return;
+    var s=st(),t=localDateKey(new Date());
+    if(s.prioDay!==t||!s.prioCur||done(s.prioCur[0],s.prioCur[1])){var n=pickNext();if(!n)return;s.prioCur=n;s.prioDay=t;}
+    if(s.cycle!==s.prioCur[0]||s.day!==s.prioCur[1]){s.cycle=s.prioCur[0];s.day=s.prioCur[1];try{SS();}catch(e){}}
+  }
+  window.lawPriorityInfo=function(){var core=PRIO.slice(0,CORE),n=core.filter(function(x){return done(x[0],x[1]);}).length;var c=st().prioCur,d=c?day(c[0],c[1]):null;return {done:n,total:CORE,label:d?d.label:''};};
+  function doneToday(){var s=st(),t=localDateKey(new Date());return Object.keys(s.prioDone).some(function(k){return localDateKey(new Date(s.prioDone[k]))===t;});}
+  var baseRender=window.renderLeituraDia;
+  if(typeof baseRender==='function')window.renderLeituraDia=renderLeituraDia=function(){ensure();var r=baseRender.apply(this,arguments);if(active())setTimeout(note,60);return r;};
+  var baseComplete=window.completeDsoLawDay;
+  if(typeof baseComplete==='function')window.completeDsoLawDay=function(){
+    var s=st(),cur=[s.cycle,s.day],beforeDay=s.day,beforeCycle=s.cycle;var r=baseComplete.apply(this,arguments);
+    if(active()&&(s.day!==beforeDay||s.cycle!==beforeCycle)){s.prioDone[cur[0]+'-'+cur[1]]=Date.now();s.prioCur=null;ensure();try{SS();}catch(e){}if(typeof window.renderLeituraDia==='function')window.renderLeituraDia();}
+    return r;
+  };
+  var baseDone=window.leituraDoDiaFeita;
+  if(typeof baseDone==='function')window.leituraDoDiaFeita=leituraDoDiaFeita=function(){
+    if(!active())return baseDone.apply(this,arguments);
+    if(new Date().getDay()===0||doneToday())return true;
+    return baseDone.apply(this,arguments);
+  };
+  function note(){
+    var host=document.getElementById('leitura-hoje');if(!host)return;
+    var el=document.getElementById('lei-prio-note');if(!el){el=document.createElement('div');el.id='lei-prio-note';host.parentNode.insertBefore(el,host);}
+    var i=lawPriorityInfo();
+    el.className='lei-prio';el.innerHTML='🎯 <b>Lei seca prioritária</b> · '+i.done+'/'+i.total+' faixas mais cobradas pelo CEBRASPE · ~9 min/dia'+(doneToday()?' · <b>hoje ✓</b> (pode seguir lendo se quiser)':'')+'<br><span>Puxa primeiro a lei da matéria do Resumão do dia. ECA, CTB e a Lei 14.133 completa ficam para depois.</span>';
+  }
+  if(typeof document.createElement==='function'&&document.head){var css=document.createElement('style');css.textContent='.lei-prio{margin:0 0 10px;padding:10px 12px;border:1px solid var(--bd,#333);border-radius:12px;font-size:12.5px;line-height:1.5}.lei-prio span{color:var(--mut);font-size:11.5px}';document.head.appendChild(css);}
+  ensure();
 })();
 </script>
 </body>
