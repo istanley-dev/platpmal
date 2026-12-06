@@ -101,6 +101,8 @@
     const lab = (t, title, sub) => Object.assign({}, t, { title: title, subtitle: sub != null ? sub : t.subtitle });
     if (d1) out.push(lab(d1, 'Revisão de ontem (D-1)', d1.title + (d1.subtitle ? ' · ' + d1.subtitle.replace(/ · Revisão adaptativa$/, '') : '')));
     if (er) out.push(lab(er, 'Caderno de erros', er.title + (er.subtitle ? ' · ' + er.subtitle.replace(/ · Revisão adaptativa$/, '') : '')));
+    const cd = all.find(t => t.type === 'cards');
+    if (cd) out.push(cd);
     const rs = all.find(t => t.type === 'resumao');
     if (rs) out.push(rs);
     if (weekend) extras.forEach(t => out.push(t));

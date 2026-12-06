@@ -887,6 +887,11 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
   </div></div>
 </div>
 
+<div id="v-cards" class="view">
+  <div class="hcard"><h2>🗂️ Flashcards</h2><p>Um fato por cartão. Responda de cabeça, vire e diga como foi.</p></div>
+  <div id="cards-body"></div>
+</div>
+
 <div id="v-resumao" class="view">
   <div class="hcard"><h2>📖 Resumão Reta Final</h2><p>Leia o bloco do dia no seu PDF e treine as questões do mesmo assunto.</p></div>
   <div class="card mb12"><div class="cb" id="rs-body"></div></div>
@@ -1113,7 +1118,7 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
 <!-- FLASHCARDS -->
 <div id="v-flash" class="view">
   <div class="hcard">
-    <h2>🗂️ Flashcards de Revisão</h2>
+    <h2>📚 Resumos por assunto</h2>
     <p>Escolha primeiro a matéria e o assunto. Os cartões continuam usando revisão espaçada, mas não ficam mais reunidos em um baralho solto.</p>
   </div>
 
@@ -7122,18 +7127,19 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261206d"></script>
+<script src="interface.js?v=20261206e"></script>
 <script src="interface-clean.js?v=20261204c"></script>
-<script src="interface-dash.js?v=20261206b"></script>
+<script src="interface-dash.js?v=20261206c"></script>
+<script src="cards.js?v=20261206a"></script>
 
 
 <script id="pmal-sim-review">
 // Dados novos (correções de simulado e Resumão) ficam numa chave própria,
 // sem mexer no formato da chave principal 'pmal26'.
 (function(){
-  try{var x=JSON.parse(localStorage.getItem('pmal26_extra')||'{}');if(Array.isArray(x.simReviews))S.simReviews=x.simReviews;if(x.resumao&&typeof x.resumao==='object')S.resumao=x.resumao;}catch(e){}
+  try{var x=JSON.parse(localStorage.getItem('pmal26_extra')||'{}');if(Array.isArray(x.simReviews))S.simReviews=x.simReviews;if(x.resumao&&typeof x.resumao==='object')S.resumao=x.resumao;if(x.cards&&typeof x.cards==='object')S.cards=x.cards;}catch(e){}
   var baseSS=SS;
-  SS=window.SS=function(){var r=baseSS.apply(this,arguments);try{localStorage.setItem('pmal26_extra',JSON.stringify({simReviews:S.simReviews||[],resumao:S.resumao||null}));}catch(e){}return r;};
+  SS=window.SS=function(){var r=baseSS.apply(this,arguments);try{localStorage.setItem('pmal26_extra',JSON.stringify({simReviews:S.simReviews||[],resumao:S.resumao||null,cards:S.cards||null}));}catch(e){}return r;};
 })();
 // Ordem da prova (padrão CEBRASPE do edital): P1 Português, Matemática,
 // Informática, Alagoas; P2 na ordem do edital. Itens do mesmo texto ficam juntos.
