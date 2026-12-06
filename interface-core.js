@@ -38,7 +38,7 @@
     else {baseNav(route);syncNavigation(state.active);}
   }
   function syncNavigation(id){
-    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':id==='reviewhub'?'reviewhub':id==='home'?'home':'more';
+    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':['reviewhub','simrev'].includes(id)?'reviewhub':id==='home'?'home':'more';
     document.querySelectorAll('.ui-side-nav [data-ui-route]').forEach(b=>{
       const selected=b.dataset.uiRoute===id||(b.dataset.uiRoute==='practice'&&group==='practice');
       if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');

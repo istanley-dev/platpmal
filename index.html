@@ -879,10 +879,18 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
     <div class="simnote" id="sr-note">—</div>
     <div class="slbl mb8">Aproveitamento por matéria (líquido)</div>
     <div id="sr-mat"></div>
+    <div id="sr-corr" class="simcorr"></div>
     <div class="bnav-sim" style="margin-top:14px">
       <button class="bp" id="sr-rev" style="flex:1">❌ Revisar meus erros</button>
       <button class="bs" id="sr-novo" style="flex:1">🔄 Novo simulado</button>
     </div>
+  </div></div>
+</div>
+
+<div id="v-simrev" class="view">
+  <div class="hcard"><h2>📋 Correção do simulado</h2><p id="simrev-sub">Erros, brancos e acertos, com gabarito e comentário.</p></div>
+  <div class="card mb12"><div class="cb"><div id="simrev-body" class="simcorr"></div>
+    <button class="bs" style="width:100%;margin-top:12px" onclick="openReviewHub()">← Voltar para Revisões</button>
   </div></div>
 </div>
 
@@ -4696,6 +4704,7 @@ function iniciarCruel(){
   let sq=[...naoVistas,...erradasPool,...vistasAcertadas];
   sq.sort(()=>Math.random()-.5);
   sq=sq.slice(0,Math.min(20,sq.length));
+  sq=orderSimByEdital(sq);
   S.round++;S.sim=true;S.mode='cruel';S.sq=sq;S.ci=0;S.sa=[];S.simStart=Date.now();
   if(simTimer)clearInterval(simTimer);simTimer=setInterval(tickSim,1000);tickSim();
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
@@ -5479,6 +5488,7 @@ startSimulado=function(profile){
   // completa eventuais lacunas causadas por questões sinalizadas
   function fill(arr,mats,want){var used=new Set(arr.map(function(q){return q.id;}));var rest=QQ.filter(function(q){return mats.indexOf(q.m)>=0&&!used.has(q.id)&&!isFlagged(q)&&questionUsable(q)&&!q.reviewOnly&&q.scope!=='review_only';}).sort(function(){return Math.random()-.5;});return arr.concat(rest.slice(0,Math.max(0,want-arr.length))).slice(0,want);}
   sqP1=fill(sqP1,Object.keys(d.p1),nP1);sqP2=fill(sqP2,Object.keys(d.p2),nP2);
+  sqP1=orderSimByEdital(sqP1);sqP2=orderSimByEdital(sqP2);
   S.sim=true;S.mode='cebraspe';S.sq=sqP1.concat(sqP2);S.ci=0;S.sa=[];S.simStart=Date.now();S.simP1Count=sqP1.length;S.simDeadline=Date.now()+4.5*3600*1000;
   if(simTimer)clearInterval(simTimer);simTimer=setInterval(tickSim,1000);tickSim();document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('act');});sv('sim');renderSim();
 };
@@ -7105,10 +7115,122 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261206a"></script>
+<script src="interface.js?v=20261206b"></script>
 <script src="interface-clean.js?v=20261204c"></script>
 <script src="interface-dash.js?v=20261204c"></script>
 
 
+<script id="pmal-sim-review">
+// Ordem da prova (padrão CEBRASPE do edital): P1 Português, Matemática,
+// Informática, Alagoas; P2 na ordem do edital. Itens do mesmo texto ficam juntos.
+var SIM_EDITAL_ORDER=['Língua Portuguesa','Matemática','Noções de Informática','Conhecimentos de Alagoas','Direitos Humanos','Direito Constitucional','Direito Administrativo','Direito Penal','Direito Processual Penal','Direito Penal Militar','Direito Processual Penal Militar','Legislação Penal Especial','Legislação Institucional PMAL'];
+function orderSimByEdital(arr){
+  var pos=function(m){var i=SIM_EDITAL_ORDER.indexOf(m);return i<0?99:i;},ctx={},seq=0;
+  (arr||[]).forEach(function(q){var t='';try{t=(typeof questionContextText==='function'&&questionContextText(q))||'';}catch(e){}q.__ctxKey=t?t.slice(0,160):'';if(t&&ctx[q.__ctxKey]===undefined)ctx[q.__ctxKey]=seq++;});
+  return (arr||[]).map(function(q,i){return {q:q,i:i};}).sort(function(a,b){
+    var d=pos(a.q.m)-pos(b.q.m);if(d)return d;
+    var ca=a.q.__ctxKey?ctx[a.q.__ctxKey]:1e6,cb=b.q.__ctxKey?ctx[b.q.__ctxKey]:1e6;return ca-cb||a.i-b.i;
+  }).map(function(x){delete x.q.__ctxKey;return x.q;});
+}
+(function(){
+  var MAX_SAVED=12,state={rec:null,filter:'erros',shown:20,box:null};
+  function esc2(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function qById(id){return (window.QQ||[]).find(function(q){return q.id===id;})||null;}
+  function saved(){if(!Array.isArray(S.simReviews))S.simReviews=[];return S.simReviews;}
+  function stamp(ts){var d=new Date(ts);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');}
+  function saveCurrent(){
+    var sa=(S.sa||[]).slice();if(!sa.length)return null;
+    var rec={id:'sim'+Date.now(),ts:Date.now(),mode:S.mode||'cebraspe',profile:S.simProfile||'',p1:S.simP1Count||0,
+      items:sa.map(function(a,i){return {id:a.id,ans:a.ans,ok:!!a.ok,branco:!!a.branco,n:i+1};})};
+    rec.ac=rec.items.filter(function(x){return x.ok;}).length;rec.br=rec.items.filter(function(x){return x.branco;}).length;rec.er=rec.items.length-rec.ac-rec.br;
+    var list=saved();list.unshift(rec);S.simReviews=list.slice(0,MAX_SAVED);
+    try{SS();}catch(e){}
+    return rec;
+  }
+  function kind(x){return x.branco?'brancos':x.ok?'acertos':'erros';}
+  function itemsOf(rec,f){return rec.items.filter(function(x){return f==='todas'||kind(x)===f;});}
+  function start(ids,label){
+    var qs=[],seen={};ids.forEach(function(id){var q=qById(id);if(q&&!seen[id]){seen[id]=1;qs.push(q);}});
+    if(!qs.length){toast('Nenhuma questão para refazer.');return;}
+    qs=orderSimByEdital(qs);
+    S.reviewActive=null;S._adaptiveContext=null;S.mode='review';S.sim=false;S.sq=qs;S.ci=0;S.sa=[];S.round=(S.round||0)+1;
+    sv('quiz');renderQ();toast(label+': '+qs.length+' questão(ões)');
+  }
+  function itemHtml(x){
+    var q=qById(x.id);if(!q)return '';
+    var cls=kind(x),icon=cls==='erros'?'✗':cls==='brancos'?'○':'✓',you=x.branco?'em branco':x.ans;
+    var ctx='';try{ctx=(typeof questionContextText==='function'&&questionContextText(q))||'';}catch(e){}
+    return '<details class="sc-item '+cls+'"><summary><span class="sc-ic">'+icon+'</span><span class="sc-main"><b>Item '+x.n+' · '+esc2(q.m)+'</b><small>'+esc2(typeof topico==='function'?topico(q.a):q.a)+' · você: '+esc2(you)+' · gabarito: '+esc2(q.g)+'</small></span></summary>'+
+      '<div class="sc-body">'+(ctx?'<details class="sc-ctx"><summary>Texto de referência</summary><div>'+esc2(ctx)+'</div></details>':'')+
+      '<p class="sc-en">'+esc2(q.e||'')+'</p>'+
+      '<div class="sc-gab '+(q.g==='CERTO'?'c':'e')+'">Gabarito: '+esc2(q.g)+'</div>'+
+      (q.c?'<p><b>Comentário:</b> '+esc2(q.c)+'</p>':'')+(q.p?'<p><b>Pegadinha:</b> '+esc2(q.p)+'</p>':'')+(q.f?'<p><b>Fundamento:</b> '+esc2(q.f)+'</p>':'')+(q.d?'<p><b>Dica:</b> '+esc2(q.d)+'</p>':'')+
+      '</div></details>';
+  }
+  function render(){
+    var box=state.box,rec=state.rec;if(!box||!rec)return;
+    var c={erros:0,brancos:0,acertos:0};rec.items.forEach(function(x){c[kind(x)]++;});
+    var list=itemsOf(rec,state.filter),shown=list.slice(0,state.shown);
+    var chip=function(f,label,n){return '<button type="button" class="sc-chip'+(state.filter===f?' on':'')+'" data-sc-f="'+f+'">'+label+' <b>'+n+'</b></button>';};
+    box.innerHTML='<div class="sc-head"><b>📋 Correção item a item</b><small>Toque num item para ver gabarito e comentário.</small></div>'+
+      '<div class="sc-chips">'+chip('erros','✗ Erros',c.erros)+chip('brancos','○ Em branco',c.brancos)+chip('acertos','✓ Acertos',c.acertos)+chip('todas','Todas',rec.items.length)+'</div>'+
+      '<div class="sc-actions"><button type="button" class="bp" data-sc-redo="miss">↻ Refazer erros e brancos ('+(c.erros+c.brancos)+')</button><button type="button" class="bs" data-sc-redo="ok">Refazer acertos ('+c.acertos+')</button></div>'+
+      (shown.length?shown.map(itemHtml).join(''):'<p class="sc-empty">Nenhum item nesta categoria.</p>')+
+      (list.length>shown.length?'<button type="button" class="bs sc-more" data-sc-more="1">Mostrar mais ('+(list.length-shown.length)+')</button>':'');
+  }
+  function mount(box,rec){state.box=box;state.rec=rec;state.shown=20;state.filter=rec.er?'erros':rec.br?'brancos':'acertos';render();}
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-sc-f],[data-sc-more],[data-sc-redo],[data-sc-open],[data-sc-hubredo]');if(!t)return;
+    if(t.dataset.scF){state.filter=t.dataset.scF;state.shown=20;render();return;}
+    if(t.dataset.scMore){state.shown+=20;render();return;}
+    if(t.dataset.scRedo){var rec=state.rec;if(!rec)return;var miss=t.dataset.scRedo==='miss';start(rec.items.filter(function(x){return miss?!x.ok:x.ok;}).map(function(x){return x.id;}),miss?'Refazendo erros e brancos':'Refazendo acertos');return;}
+    var id=t.dataset.scOpen||t.dataset.scHubredo,rec2=saved().find(function(r){return r.id===id;});if(!rec2)return;
+    if(t.dataset.scOpen){openSimReview(rec2);}else{start(rec2.items.filter(function(x){return !x.ok;}).map(function(x){return x.id;}),'Refazendo erros e brancos');}
+  });
+  window.openSimReview=function(rec){
+    document.getElementById('simrev-sub').textContent='Simulado de '+stamp(rec.ts)+' · '+rec.ac+' acertos, '+rec.er+' erros, '+rec.br+' em branco · líquido '+(rec.ac-rec.er);
+    sv('simrev');mount(document.getElementById('simrev-body'),rec);window.scrollTo(0,0);
+  };
+  // Ao terminar o simulado: salva a rodada e mostra a correção no resultado.
+  var origFinish=window.finishSim;
+  window.finishSim=finishSim=function(){
+    var rec=saveCurrent();var r=origFinish.apply(this,arguments);
+    if(rec){var box=document.getElementById('sr-corr');if(box)mount(box,rec);}
+    return r;
+  };
+  // Botão do resultado: refaz os erros e brancos DESTE simulado.
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('sr-rev');if(!b)return;
+    var nb=b.cloneNode(true);nb.textContent='↻ Refazer erros deste simulado';b.parentNode.replaceChild(nb,b);
+    nb.addEventListener('click',function(){var rec=saved()[0];if(!rec){S.mode='erros';S.sim=false;startQ();return;}start(rec.items.filter(function(x){return !x.ok;}).map(function(x){return x.id;}),'Refazendo erros e brancos');});
+  });
+  // Central de Revisões: lista dos simulados feitos.
+  function hubSection(){
+    var hub=document.getElementById('v-reviewhub');if(!hub)return;
+    var sec=document.getElementById('rh-sims');
+    if(!sec){sec=document.createElement('div');sec.className='rh-section';sec.id='rh-sims';var first=hub.querySelector(':scope > .cl-fold, :scope > .rh-section');if(first)hub.insertBefore(sec,first);else hub.appendChild(sec);}
+    var list=saved();
+    sec.innerHTML='<div class="rh-section-h"><b>📝 Simulados feitos</b><span class="ts tmut">erros e acertos de cada rodada</span></div><div class="rh-section-b">'+
+      (list.length?list.map(function(r){return '<div class="rh-row"><div class="rh-row-main"><div class="rh-row-mat">'+(r.mode==='cruel'?'Modo Cruel':'Simulado')+' · '+stamp(r.ts)+'</div><div class="rh-row-topic">'+r.items.length+' itens · '+r.ac+'✓ '+r.er+'✗ '+r.br+'○ · líquido '+(r.ac-r.er)+'</div></div><div class="rh-row-right sc-hub-btns"><button type="button" class="rh-mini" data-sc-open="'+r.id+'">Correção</button><button type="button" class="rh-mini" data-sc-hubredo="'+r.id+'">Refazer erros</button></div></div>';}).join(''):'<p class="sc-empty">Quando você terminar um simulado, a correção fica salva aqui.</p>')+'</div>';
+  }
+  if(typeof window.addEventListener==='function')window.addEventListener('load',function(){
+    var orig=window.renderReviewHub;
+    if(typeof orig==='function'&&!orig.__sims){window.renderReviewHub=function(){var r=orig.apply(this,arguments);try{hubSection();}catch(e){}return r;};window.renderReviewHub.__sims=true;}
+    try{hubSection();}catch(e){}
+  });
+  if(!document.head||typeof document.createElement!=='function')return;
+  var st=document.createElement('style');st.textContent=
+   '.simcorr{margin-top:14px}.sc-head b{display:block;font-size:14px}.sc-head small{color:var(--mut);font-size:11.5px}'+
+   '.sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.sc-chip{border:1px solid var(--bd);background:transparent;color:var(--ink);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}.sc-chip.on{background:var(--ink);color:var(--bg,#111)}'+
+   '.sc-actions{display:flex;gap:8px;margin-bottom:10px}.sc-actions button{flex:1;font-size:12.5px;padding:10px 8px;border-radius:12px}.sc-actions .bs,.sc-more{background:transparent!important;color:var(--ink)!important;border:1px solid var(--bd)!important}'+
+   '.sc-item{border:1px solid var(--bd);border-left-width:4px;border-radius:10px;margin:6px 0;background:var(--cardb,transparent)}.sc-item.erros{border-left-color:var(--dr)}.sc-item.acertos{border-left-color:var(--sg)}.sc-item.brancos{border-left-color:var(--mut)}'+
+   '.sc-item>summary{display:flex;gap:10px;align-items:center;padding:10px;cursor:pointer;list-style:none}.sc-item>summary::-webkit-details-marker{display:none}'+
+   '.sc-ic{font-weight:900;width:18px;text-align:center}.sc-item.erros .sc-ic{color:var(--dr)}.sc-item.acertos .sc-ic{color:var(--sg)}.sc-main b{display:block;font-size:12.5px}.sc-main small{display:block;color:var(--mut);font-size:11px;margin-top:2px}'+
+   '.sc-body{padding:0 12px 12px;font-size:12.5px;line-height:1.55}.sc-body p{margin:6px 0}.sc-en{font-weight:600}.sc-gab{display:inline-block;font-weight:800;font-size:11.5px;padding:3px 8px;border-radius:6px;margin:4px 0}.sc-gab.c{color:var(--sg);border:1px solid var(--sg)}.sc-gab.e{color:var(--dr);border:1px solid var(--dr)}'+
+   '.sc-ctx summary{font-size:11.5px;color:var(--mut);cursor:pointer;margin:4px 0}.sc-ctx div{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:240px;overflow:auto}'+
+   '.sc-more{width:100%;margin-top:8px}.sc-empty{color:var(--mut);font-size:12px}.sc-hub-btns{display:flex;gap:6px}';
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>

@@ -445,7 +445,7 @@
 
   function loadCore(){
     const s=document.createElement('script');
-    s.src='interface-core.js?v=20261204-revisao-front';
+    s.src='interface-core.js?v=20261206a';
     s.onload=afterCore;
     s.onerror=()=>console.error('[PMAL] Falha ao carregar interface-core.js');
     document.head.appendChild(s);
