@@ -458,7 +458,7 @@
     // Começa a carregar durante a análise do HTML, não só depois do DOMContentLoaded.
     // A interface visual só é inicializada após o banco estar no pool de questões.
     const bank=document.createElement('script');
-    bank.src='pmma-adapted-bank.js?v=20261021';
+    bank.src='pmma-adapted-bank.js?v=20261206';
     const continueWhenReady=()=>{
       if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',loadCore,{once:true});
       else loadCore();

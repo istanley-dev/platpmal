@@ -197,7 +197,7 @@ assert.equal(app.questionUsable(missing), false);
 const embeddedContexts = app.QQ.filter((q) => q.m === 'Língua Portuguesa' && q.contextOrigin === 'extraido_do_enunciado');
 assert.equal(embeddedContexts.length, 85, 'todos os textos legados embutidos devem virar bloco de leitura');
 const cb1 = app.QQ.find((q) => q.id === 'c4_1');
-assert(app.questionContextText(cb1).startsWith('A segurança publica'));
+assert(app.questionContextText(cb1).startsWith('A segurança pública'));
 assert(!cb1.e.startsWith('Texto CB1A1'), 'o texto-base não deve continuar duplicado no enunciado');
 
 const contextualMainIds = [
