@@ -7456,5 +7456,69 @@ var RESUMAO_START='2026-12-07';
   ensure();
 })();
 </script>
+<script id="pmal-anti-repeat">
+// Evita repetição: espaça questões já vistas, varia os assuntos dentro de cada
+// lote e dá descanso aos assuntos do "combate a erros" depois de praticados.
+(function(){
+  var DAY=864e5,byId=null,byIdLen=0;
+  function qById(id){if(!byId||byIdLen!==QQ.length){byId={};QQ.forEach(function(q){byId[q.id]=q;});byIdLen=QQ.length;}return byId[id]||null;}
+  function fam(q){return q.m+'▸'+String(topico(q.a)).toLowerCase().replace(/\s+(verbal|nominal)$/,'').trim();}
+  function lastSeen(){var m={};(S.ha||[]).forEach(function(x){if(x&&x.id&&(!m[x.id]||(x.ts||0)>=m[x.id].ts))m[x.id]={ts:x.ts||0,ok:!!x.ok};});return m;}
+  function famRecent(now){var c={};(S.ha||[]).forEach(function(a){if(!a||!a.ts||now-a.ts>3*DAY)return;var q=qById(a.id);if(q){var k=fam(q);c[k]=(c[k]||0)+1;}});return c;}
+  window.pmalFamKey=fam;
+
+  priorityPick=window.priorityPick=function(pool,n,used){
+    used=used||new Set();n=Math.max(0,Math.floor(n||0));if(!n)return [];
+    var now=Date.now(),seen=lastSeen(),recent=famRecent(now),ha=S.ha||[],recentes=new Set(ha.slice(-60).map(function(a){return a.id;}));
+    var arr=pool.filter(function(q){return q&&!used.has(q.id);}).map(function(q){
+      var sc=incidenceScore(q),ls=seen[q.id],k=fam(q);
+      if(!ls)sc+=1.5;
+      else{var age=now-ls.ts;if(age<2*DAY)sc-=ls.ok?5:3;else if(age<5*DAY)sc-=ls.ok?2:0.8;}
+      if(recentes.has(q.id))sc-=2.2;
+      sc-=Math.min(3,0.25*(recent[k]||0));
+      return {q:q,s:sc+Math.random()*1.5,k:k};
+    });
+    var out=[],cnt={};
+    while(out.length<n&&arr.length){
+      var best=-1,bv=-1e9;
+      for(var i=0;i<arr.length;i++){var v=arr[i].s-1.6*(cnt[arr[i].k]||0);if(v>bv){bv=v;best=i;}}
+      var x=arr.splice(best,1)[0];cnt[x.k]=(cnt[x.k]||0)+1;used.add(x.q.id);out.push(x.q);
+    }
+    return out;
+  };
+
+  errorCombatItems=window.errorCombatItems=function(targetKey){
+    var now=Date.now(),byTopic={};
+    Object.keys(S.AS||{}).forEach(function(k){
+      var r=S.AS[k],t=topico(r.a),key=r.m+'▸'+t;if(byTopic[key]!==undefined)return;byTopic[key]=null;
+      var h=topicHist(r.m,t);if(!h.length)return;
+      var errs=h.filter(function(x){return !x.ok;});if(!errs.length)return;
+      var tail=h.slice(-3);if(tail.length===3&&tail.every(function(x){return x.ok&&x.conf==='certeza';}))return;
+      var last=errs[errs.length-1],lastTs=last.ts||0,after=h.filter(function(x){return (x.ts||0)>lastTs;}),lastAny=h[h.length-1].ts||0;
+      var recentErrs=errs.filter(function(x){return (x.ts||0)>=now-21*DAY;});
+      if(!recentErrs.length)return;                                   // erro antigo: fica com a manutenção
+      if(h.filter(function(x){return (x.ts||0)>=now-36*3600e3;}).length>=3)return; // treinou ontem/hoje: um dia de descanso
+      if(after.length>=2&&now-lastAny<4*DAY)return;                    // acertou depois do erro: espaça
+      var n=recentErrs.length;
+      byTopic[key]={subject:r.m,topic:t,kind:'combat',sourceDate:null,study:null,reasons:[n>=3?'🔥 erro persistente':n===2?'🔴 erro recorrente':'atenção'],errorCount:errs.length,lastError:lastTs,priority:n>=3?0:n===2?1:2};
+    });
+    return Object.values(byTopic).filter(Boolean).sort(function(a,b){return a.priority-b.priority||b.lastError-a.lastError;}).slice(0,3);
+  };
+
+  var baseARQ=adaptiveReviewQuestions;
+  adaptiveReviewQuestions=window.adaptiveReviewQuestions=function(item){
+    var qs=baseARQ.apply(this,arguments);if(!item||item.kind!=='combat')return qs;
+    var now=Date.now(),seen=lastSeen(),max=typeof MAX_ADAPTIVE_QUESTIONS==='number'?MAX_ADAPTIVE_QUESTIONS:12;
+    // Dos erros, só volta o que não foi refeito nas últimas 20 h, e no máximo 7;
+    // o resto do bloco são questões novas do mesmo assunto.
+    var errs=qs.filter(function(q){var s=seen[q.id];return !s||(now-s.ts>20*3600e3&&!s.ok);}).sort(function(){return Math.random()-.5;}).slice(0,7);
+    var ids=new Set(errs.map(function(q){return q.id;}));
+    var fresh=QQ.filter(function(q){return q.m===item.subject&&topico(q.a)===item.topic&&!ids.has(q.id)&&!seen[q.id]&&questionUsable(q)&&!q.missingContext&&!q.reviewOnly&&q.scope!=='review_only';}).sort(function(){return Math.random()-.5;});
+    var out=errs.concat(fresh.slice(0,Math.max(3,max-errs.length)));
+    if(out.length<4)out=out.concat(qs.filter(function(q){return !ids.has(q.id);}).slice(0,4-out.length));
+    return out.slice(0,max);
+  };
+})();
+</script>
 </body>
 </html>
