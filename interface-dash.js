@@ -105,6 +105,8 @@
     if (cd) out.push(cd);
     const rs = all.find(t => t.type === 'resumao');
     if (rs) out.push(rs);
+    const an = all.find(t => t.type === 'anti');
+    if (an) out.push(an);
     if (weekend) extras.forEach(t => out.push(t));
     all.filter(t => ids.has(t.id)).forEach(t => out.push(lab(t, t.title, 'Mini-simulado de até 12 questões' + (weekend ? ' · opcional' : ''))));
     if (reading && !(reading.done && new Date().getDay() === 0 && window.resumaoActive && window.resumaoActive())) out.push(lab(reading, window.resumaoActive && window.resumaoActive() ? 'Lei seca essencial' : 'Lei seca do dia', window.resumaoActive && window.resumaoActive() ? 'Faixa mais cobrada pelo CEBRASPE · ~10 min' : null));

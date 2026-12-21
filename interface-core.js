@@ -119,6 +119,8 @@
     const rs=typeof window.resumaoTaskInfo==='function'?window.resumaoTaskInfo():null;
     const cd=typeof window.cardsTaskInfo==='function'?window.cardsTaskInfo():null;
     if(cd)tasks.push({id:'cards',title:cd.title,subtitle:cd.subtitle,minutes:cd.n?Math.max(2,Math.round(cd.n*0.35)):0,done:cd.done,type:'cards'});
+    const an=typeof window.antiTaskInfo==='function'?window.antiTaskInfo():null;
+    if(an)tasks.push({id:'anti',title:an.title,subtitle:an.subtitle,minutes:an.minutes,done:an.done,type:'anti'});
     if(rs)tasks.push({id:'resumao',title:rs.title,subtitle:rs.subtitle,minutes:rs.minutes,done:rs.done,type:'resumao',chunk:rs.id});
     tasks.push({id:'reading',title:'Leitura de lei seca',subtitle:'Meta diária do Banco de Leis',minutes:(window.resumaoActive&&window.resumaoActive())?10:25,done:leituraDoDiaFeita(),type:'reading'});
     if(status.p.extra==='sim')tasks.push({id:'sim',title:'Simulado CEBRASPE',subtitle:'Treino completo',minutes:0,done:!!S.daily.sim,type:'sim'});
@@ -168,6 +170,7 @@
     else if(task.type==='weekrev')startWeekReview();
     else if(task.type==='resumao')window.openResumao();
     else if(task.type==='cards')window.openCards();
+    else if(task.type==='anti')window.startAnti();
   }
   function renderReviewSummary(){
     const data=taskData(),pending=data.tasks.filter(t=>t.type==='adaptive'&&!t.done&&t.item.kind!=='dso');

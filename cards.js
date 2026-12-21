@@ -22,6 +22,7 @@ window.PMAL_CARDS=[{"id":"pm#1","k":"pm","f":"CESPE: \"de acordo com o texto\" c
     var R=(S.resumao&&S.resumao.read)||{},out=[];
     (window.PMAL_CARDS||[]).forEach(function(c){
       if(c.k.indexOf('lf:')===0){if(lawDone(c.k.slice(3)))out.push(c);}
+      else if(c.k==='par')out.push(c);
       else if(R[c.k])out.push(c);
     });
     Array.from(S.eids||[]).slice(-200).forEach(function(id){
