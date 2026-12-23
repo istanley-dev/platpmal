@@ -20,7 +20,7 @@
     sparkle:'<path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/>'
   };
   const icon = name => '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(glyphs[name]||glyphs.book)+'</svg>';
-  const routes = {home:'Hoje',practice:'Questões',reviewhub:'Revisões',more:'Mais recursos',settings:'Configurações',crono:'Cronograma',stats:'Progresso',biblio:'Biblioteca',assuntos:'Radar de assuntos',redacao:'Redação',metas:'Metas de leitura',res:'Resultado da sessão',sim:'Simulado',simres:'Resultado do simulado',quiz:'Questões',fb:'Comentário da questão',flash:'Resumos por assunto',cards:'Flashcards',resumao:'Resumão','adaptive-theory':'Revisão teórica',miniaula:'Mini-aula',gen:'Questões com IA'};
+  const routes = {home:'Hoje',practice:'Questões',reviewhub:'Revisões',more:'Mais recursos',settings:'Configurações',crono:'Cronograma',stats:'Progresso',biblio:'Biblioteca',assuntos:'Radar de assuntos',redacao:'Redação',metas:'Metas de leitura',res:'Resultado da sessão',sim:'Simulado',simres:'Resultado do simulado',quiz:'Questões',fb:'Comentário da questão',flash:'Resumos por assunto',cards:'Flashcards',resumao:'Resumão',ciclo:'Ciclo de 7 dias','adaptive-theory':'Revisão teórica',miniaula:'Mini-aula',gen:'Questões com IA'};
   const state = {active:'home',resume:null,items:[],tasks:[],date:null,focus:false,formSession:null};
   let baseNav, baseView;
   const navButton = (route,label,glyph) => '<button type="button" data-ui-route="'+route+'">'+icon(glyph)+'<span>'+label+'</span></button>';
@@ -38,7 +38,7 @@
     else {baseNav(route);syncNavigation(state.active);}
   }
   function syncNavigation(id){
-    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':['reviewhub','simrev'].includes(id)?'reviewhub':['resumao','cards'].includes(id)?'home':id==='home'?'home':'more';
+    const group=['practice','quiz','fb','sim','simres','res'].includes(id)?'practice':['reviewhub','simrev'].includes(id)?'reviewhub':['resumao','cards','ciclo'].includes(id)?'home':id==='home'?'home':'more';
     document.querySelectorAll('.ui-side-nav [data-ui-route]').forEach(b=>{
       const selected=b.dataset.uiRoute===id||(b.dataset.uiRoute==='practice'&&group==='practice');
       if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -126,6 +126,7 @@
     if(status.p.extra==='sim')tasks.push({id:'sim',title:'Simulado CEBRASPE',subtitle:'Treino completo',minutes:0,done:!!S.daily.sim,type:'sim'});
     if(status.p.extra==='rev')tasks.push({id:'weekrev',title:'Revisão dos erros da semana',subtitle:'Questões intercaladas dos últimos 7 dias',minutes:30,done:!!S.daily.rev,type:'weekrev'});
     if(status.p.extra==='red'||status.p.extra2==='red'||status.p.pendingEssay)tasks.push({id:'essay',title:'Redação',subtitle:status.p.pendingEssay?'Discursiva pendente':'Prática de escrita',minutes:0,done:!!S.daily.red,type:'essay'});
+    if(window.PmalCiclo&&PmalCiclo.active())PmalCiclo.core().forEach(t=>tasks.push(t));
     return {status,date,ordered,tasks};
   }
   function readableMinutes(value){return value>=60?Math.floor(value/60)+'h'+String(value%60).padStart(2,'0'):value+' min';}
@@ -171,6 +172,7 @@
     else if(task.type==='resumao')window.openResumao();
     else if(task.type==='cards')window.openCards();
     else if(task.type==='anti')window.startAnti();
+    else if(task.type==='ciclo')PmalCiclo.run(task.cid);
   }
   function renderReviewSummary(){
     const data=taskData(),pending=data.tasks.filter(t=>t.type==='adaptive'&&!t.done&&t.item.kind!=='dso');

@@ -91,6 +91,7 @@
   }
   // Mesma ordem do plano da Home: D-1 → caderno de erros → 3 matérias → lei seca (+ extras do dia)
   function curated(all) {
+    if (window.PmalCiclo && PmalCiclo.active()) return PmalCiclo.tasks(all);
     const ids = window.__masterMixedTaskIds || new Set(), out = [];
     const rv = all.filter(t => t.item && ['recent', 'combat'].includes(t.item.kind) && !t.item.dsoBlocks);
     const d1 = rv.find(t => t.item.kind === 'recent') || rv[0] || null;
@@ -123,7 +124,7 @@
     let root = home.querySelector(':scope > .dz');
     if (root && root.dataset.sig === sig && !force) return;
     const dl = daysLeft();
-    const done = d.tasks.filter(t => t.done).length, total = d.tasks.length, pct = total ? Math.round(done / total * 100) : 0;
+    const req = d.tasks.filter(t => !t.opt), done = req.filter(t => t.done).length, total = req.length, cic = window.PmalCiclo && PmalCiclo.active(), pct = total ? Math.round(done / total * 100) : 0;
     const monday = new Date(); monday.setHours(12, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
     const hist = (window.S && S.studyHistory) || {}, todayKey = keyOf(new Date());
     const week = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((lb, i) => {
@@ -131,14 +132,14 @@
       const studied = !!(hist[k] && Array.isArray(hist[k].subjects) && hist[k].subjects.length) || (k === todayKey && done > 0);
       return '<div class="dz-day' + (k === todayKey ? ' today' : '') + (studied ? ' ok' : '') + '"><b>' + lb + '</b>' + String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + '<i>' + (studied ? '✓' : '') + '</i></div>';
     }).join('');
-    const tasks = d.tasks.map(t => '<li class="dz-task' + (t.done ? ' done' : '') + '"><span class="st">' + (t.done ? '✓' : '') + '</span><div class="tx"><strong>' + esc(t.title) + '</strong><small>' + esc(t.subtitle || '') + '</small></div>' + (t.minutes ? '<span class="min">' + t.minutes + ' min</span>' : '') + '<button type="button" class="go" data-ui-task="' + esc(t.id) + '" aria-label="Abrir ' + esc(t.title) + '">▶</button></li>').join('') || '<li class="dz-task"><div class="tx"><strong>Plano de hoje concluído.</strong><small>Siga treinando à vontade.</small></div></li>';
+    const tasks = d.tasks.map((t, i) => (t.opt && !(d.tasks[i - 1] || {}).opt ? '<li class="dz-sep">Se sobrar tempo</li>' : '') + '<li class="dz-task' + (t.done ? ' done' : '') + (t.opt ? ' opt' : '') + '"><span class="st">' + (t.done ? '✓' : '') + '</span><div class="tx"><strong>' + esc(t.title) + '</strong><small>' + esc(t.subtitle || '') + '</small></div>' + (t.minutes ? '<span class="min">' + t.minutes + ' min</span>' : '') + '<button type="button" class="go" data-ui-task="' + esc(t.id) + '" aria-label="Abrir ' + esc(t.title) + '">▶</button></li>').join('') || '<li class="dz-task"><div class="tx"><strong>Plano de hoje concluído.</strong><small>Siga treinando à vontade.</small></div></li>';
     const acc = d.log.length ? Math.round(d.ok / d.log.length * 100) : 0;
     const mats = d.subs.length ? d.subs.map(s => '<div class="dz-mat"><div><span>' + esc(s.m) + '</span><b>' + s.p + '%</b></div><div class="dz-bar"><i style="width:' + s.p + '%;background:' + (s.p >= 80 ? '#22c55e' : s.p >= 60 ? '#c2b07a' : '#b84a4a') + '"></i></div></div>').join('') : '<p class="dz-mut">Responda questões para ver seu desempenho por matéria.</p>';
     const html =
       '<div class="dz-hello">' + skull('dz-beret-a') + '<div><h1>Olá, ' + NOME + '!</h1><p>' + (dl > 1 ? 'Faltam <b>' + dl + ' dias</b> para a prova. Bora continuar a missão rumo à aprovação?' : dl === 1 ? 'A prova é <b>amanhã</b>. Revisão leve e descanso.' : dl === 0 ? 'Hoje é dia de prova. Missão dada é missão cumprida!' : 'Atualize a data da prova no Cronograma.') + '</p></div></div>' +
       '<div class="dz-card dz-prog"><div class="dz-h"><h2>📈 Missão de hoje</h2><span class="dz-mut">' + d.week.length + ' questões em 7 dias</span></div><div class="big">' + pct + '<small>%</small></div><div class="dz-bar"><i style="width:' + pct + '%"></i></div><div class="dz-mut">' + done + ' de ' + total + ' tarefas do dia · ' + d.today + ' questões hoje</div></div>' +
       '<div class="dz-card dz-streak"><div class="fire">🔥</div><div><b>Sequência de estudos</b><strong>' + d.streak + ' ' + (d.streak === 1 ? 'dia' : 'dias') + '</strong><span>' + (d.streak ? 'Não quebre a corrente hoje.' : 'Resolva uma questão hoje para começar.') + '</span></div></div>' +
-      '<div class="dz-card dz-full"><div class="dz-h"><h2>🗓️ Meu cronograma</h2><button type="button" class="dz-link" data-ui-route="crono">Ver semana →</button></div><div class="dz-week">' + week + '</div><ul class="dz-tasks">' + tasks + '</ul></div>' +
+      '<div class="dz-card dz-full"><div class="dz-h"><h2>🗓️ ' + (cic ? 'Dia ' + PmalCiclo.day() + ' de 7 do ciclo' : 'Meu cronograma') + '</h2>' + (cic ? '<button type="button" class="dz-link" onclick="PmalCiclo.open()">Ver ciclo →</button>' : '<button type="button" class="dz-link" data-ui-route="crono">Ver semana →</button>') + '</div><div class="dz-week">' + week + '</div><ul class="dz-tasks">' + tasks + '</ul></div>' +
       '<div class="dz-card"><div class="dz-h"><h2>⚡ Acesso rápido</h2></div><div class="dz-quick">' +
         '<button type="button" class="dz-q q1" data-ui-route="practice"><span class="ic">🎯</span>Resolver questões</button>' +
         '<button type="button" class="dz-q q2" data-ui-route="reviewhub"><span class="ic">❌</span>Revisar erros</button>' +

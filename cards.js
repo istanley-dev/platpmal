@@ -23,6 +23,7 @@ window.PMAL_CARDS=[{"id":"pm#1","k":"pm","f":"CESPE: \"de acordo com o texto\" c
     (window.PMAL_CARDS||[]).forEach(function(c){
       if(c.k.indexOf('lf:')===0){if(lawDone(c.k.slice(3)))out.push(c);}
       else if(c.k==='par')out.push(c);
+      else if(c.k.indexOf('bz:')===0){if(S.ciclo&&S.ciclo.bz&&S.ciclo.bz[c.k.slice(3)])out.push(c);}
       else if(R[c.k])out.push(c);
     });
     Array.from(S.eids||[]).slice(-200).forEach(function(id){
@@ -39,7 +40,7 @@ window.PMAL_CARDS=[{"id":"pm#1","k":"pm","f":"CESPE: \"de acordo com o texto\" c
     due.sort(function(a,b){return (C.st[a.id].d<C.st[b.id].d?-1:1);});
     var left=Math.max(0,NEW_PER_DAY-C.day.newSeen);
     // erros primeiro entre os novos, depois o bloco mais recente do Resumão
-    var err=fresh.filter(function(c){return c.k==='erro';}),own=fresh.filter(function(c){return c.k!=='erro';});
+    var err=fresh.filter(function(c){return c.k==='erro';}),own=fresh.filter(function(c){return c.k!=='erro';}).sort(function(a,b){return (b.k.indexOf('bz:')===0)-(a.k.indexOf('bz:')===0);});
     var pick=err.slice(0,ERR_NEW).concat(own);pick=pick.concat(err.slice(ERR_NEW));
     return due.slice(0,MAX_DUE).concat(pick.slice(0,left));
   }
@@ -71,6 +72,8 @@ window.PMAL_CARDS=[{"id":"pm#1","k":"pm","f":"CESPE: \"de acordo com o texto\" c
   function srcLabel(c){
     if(c.k==='erro')return '❌ Seu erro · '+esc(c.q.m);
     if(c.k.indexOf('lf:')===0)return '⚖️ '+esc(lawLabel(c.k.slice(3)));
+    if(c.k==='par')return '🔀 Par que a banca troca';
+    if(c.k.indexOf('bz:')===0){var bl=c.k.slice(3),nm='';(window.PMAL_BIZUS||[]).forEach(function(b){b.blocks.forEach(function(x){if(x.id===bl)nm=b.m+' · '+x.t;});});return '🎯 '+esc(nm);}
     var ch=chunk(c.k);return '📖 Resumão '+(ch?chunkRange(ch):'');
   }
   function front(c){

@@ -892,6 +892,11 @@ header{background:rgba(9,12,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-
   <div id="cards-body"></div>
 </div>
 
+<div id="v-ciclo" class="view">
+  <div class="hcard"><h2>🎯 Ciclo de 7 dias</h2><p>Seu cronograma final: metas do dia, leitura, áudios e bizus.</p></div>
+  <div class="card mb12"><div class="cb" id="c7-body"></div></div>
+</div>
+
 <div id="v-resumao" class="view">
   <div class="hcard"><h2>📖 Resumão Reta Final</h2><p>Leia o bloco do dia no seu PDF e treine as questões do mesmo assunto.</p></div>
   <div class="card mb12"><div class="cb" id="rs-body"></div></div>
@@ -7186,10 +7191,10 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 })();
 </script>
 
-<script src="interface.js?v=20261221a"></script>
+<script src="interface.js?v=20261223a"></script>
 <script src="interface-clean.js?v=20261204c"></script>
-<script src="interface-dash.js?v=20261221a"></script>
-<script src="cards.js?v=20261221a"></script>
+<script src="interface-dash.js?v=20261223a"></script>
+<script src="cards.js?v=20261223a"></script>
 <script src="cebraspe26.js?v=20261221a"></script>
 
 
@@ -7197,9 +7202,9 @@ setTimeout(function(){if(typeof renderLeituraDia==='function')renderLeituraDia()
 // Dados novos (correções de simulado e Resumão) ficam numa chave própria,
 // sem mexer no formato da chave principal 'pmal26'.
 (function(){
-  try{var x=JSON.parse(localStorage.getItem('pmal26_extra')||'{}');if(Array.isArray(x.simReviews))S.simReviews=x.simReviews;if(x.resumao&&typeof x.resumao==='object')S.resumao=x.resumao;if(x.cards&&typeof x.cards==='object')S.cards=x.cards;}catch(e){}
+  try{var x=JSON.parse(localStorage.getItem('pmal26_extra')||'{}');if(Array.isArray(x.simReviews))S.simReviews=x.simReviews;if(x.resumao&&typeof x.resumao==='object')S.resumao=x.resumao;if(x.cards&&typeof x.cards==='object')S.cards=x.cards;if(x.ciclo&&typeof x.ciclo==='object')S.ciclo=x.ciclo;}catch(e){}
   var baseSS=SS;
-  SS=window.SS=function(){var r=baseSS.apply(this,arguments);try{localStorage.setItem('pmal26_extra',JSON.stringify({simReviews:S.simReviews||[],resumao:S.resumao||null,cards:S.cards||null}));}catch(e){}return r;};
+  SS=window.SS=function(){var r=baseSS.apply(this,arguments);try{localStorage.setItem('pmal26_extra',JSON.stringify({simReviews:S.simReviews||[],resumao:S.resumao||null,cards:S.cards||null,ciclo:S.ciclo||null}));}catch(e){}return r;};
 })();
 // Ordem da prova (padrão CEBRASPE do edital): P1 Português, Matemática,
 // Informática, Alagoas; P2 na ordem do edital. Itens do mesmo texto ficam juntos.
@@ -7365,11 +7370,13 @@ var RESUMAO_START='2026-12-07';
   function readToday(today){var r=st().read,best=-1,bt=0;RESUMAO_CHUNKS.forEach(function(c,i){var t=r[c.id];if(t&&localDateKey(new Date(t))===today&&t>bt){bt=t;best=i;}});return best;}
   function todayIndex(){
     var today=localDateKey(new Date());
+    if(window.PmalCiclo&&PmalCiclo.active())return idx(PmalCiclo.chunkToday());
     if(!st().on||today<RESUMAO_START||isSun(today))return -1;
     var rt=readToday(today),fu=firstUnread();
     return rt>=0?rt:fu;
   }
   function indexForDate(key){
+    if(window.PmalCiclo&&PmalCiclo.active(key))return -1;
     var R=st();if(!R.on||isSun(key)||key<RESUMAO_START||key>=DATA_ALVO_PROVA)return -1;
     var today=localDateKey(new Date());
     if(key<today){var i0=slots(RESUMAO_START,key)-(isSun(RESUMAO_START)?1:0);return i0<RESUMAO_CHUNKS.length?i0:-1;}
@@ -7381,7 +7388,7 @@ var RESUMAO_START='2026-12-07';
     return i<RESUMAO_CHUNKS.length?i:-1;
   }
   function plannedIndex(key){return isSun(key)||key<RESUMAO_START?-1:slots(RESUMAO_START,key)-(isSun(RESUMAO_START)?1:0);}
-  function behind(){var today=localDateKey(new Date());if(today<RESUMAO_START)return 0;var p=plannedIndex(isSun(today)?shiftDateKey(today,-1):today);var read=RESUMAO_CHUNKS.filter(function(c){return st().read[c.id];}).length;return Math.max(0,Math.min(p+1,RESUMAO_CHUNKS.length)-read);}
+  function behind(){var today=localDateKey(new Date());if(window.PmalCiclo&&PmalCiclo.active())return 0;if(today<RESUMAO_START)return 0;var p=plannedIndex(isSun(today)?shiftDateKey(today,-1):today);var read=RESUMAO_CHUNKS.filter(function(c){return st().read[c.id];}).length;return Math.max(0,Math.min(p+1,RESUMAO_CHUNKS.length)-read);}
   window.resumaoForDate=function(key){var i=indexForDate(key);return i>=0?RESUMAO_CHUNKS[i]:null;};
   window.resumaoActive=function(key){key=key||localDateKey(new Date());return !!st().on&&key>=RESUMAO_START&&key<DATA_ALVO_PROVA&&firstUnread()>=0;};
   window.resumaoToday=function(){var i=todayIndex();return i>=0?RESUMAO_CHUNKS[i]:null;};
@@ -7441,7 +7448,7 @@ var RESUMAO_START='2026-12-07';
     var b=behind(),today=localDateKey(new Date()),ti=todayIndex(),tc=ti>=0?RESUMAO_CHUNKS[ti]:null;
     var left=RESUMAO_CHUNKS.length-readN,end=today,k=0;while(k<left){end=shiftDateKey(end,1);if(!isSun(end))k++;}
     var pct=Math.round(readP/tot*100);
-    var html='<div class="rs-prog"><div class="rs-bar"><i style="width:'+pct+'%"></i></div><div class="rs-nums"><b>'+readP+'/'+tot+' págs</b><span>'+readN+'/'+RESUMAO_CHUNKS.length+' blocos · '+(left?(b?'<em class="late">'+b+' bloco(s) atrasado(s)</em>':'em dia')+' · fim previsto '+(end>=shiftDateKey(DATA_ALVO_PROVA,-3)?'<em class="late">'+fmt(end)+' (depois do prazo: dobre algum dia)</em>':fmt(end)):'concluído ✓')+'</span></div></div>';
+    var html='<div class="rs-prog"><div class="rs-bar"><i style="width:'+pct+'%"></i></div><div class="rs-nums"><b>'+readP+'/'+tot+' págs</b><span>'+readN+'/'+RESUMAO_CHUNKS.length+' blocos · '+(left&&window.PmalCiclo&&PmalCiclo.active()?'seguindo o ciclo de 7 dias':left?(b?'<em class="late">'+b+' bloco(s) atrasado(s)</em>':'em dia')+' · fim previsto '+(end>=shiftDateKey(DATA_ALVO_PROVA,-3)?'<em class="late">'+fmt(end)+' (depois do prazo: dobre algum dia)</em>':fmt(end)):'concluído ✓')+'</span></div></div>';
     if(tc){
       var done=!!R.read[tc.id],qd=!!R.q[tc.id];
       html+='<div class="rs-today"><div class="rs-eye">'+(isSun(today)?'Próximo bloco':'Bloco de hoje')+'</div><h3>'+range(tc)+' · '+pages(tc)+' págs</h3><p>'+esc(tc.t)+'</p>'+
@@ -7597,5 +7604,7 @@ var RESUMAO_START='2026-12-07';
   };
 })();
 </script>
+<script src="bizus.js?v=20261223a"></script>
+<script src="ciclo7.js?v=20261223a"></script>
 </body>
 </html>
