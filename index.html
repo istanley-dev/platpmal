@@ -7273,7 +7273,7 @@ function orderSimByEdital(arr){
     if(t.dataset.scOpen){openSimReview(rec2);}else{start(rec2.items.filter(function(x){return !x.ok;}).map(function(x){return x.id;}),'Refazendo erros e brancos');}
   });
   window.openSimReview=function(rec){
-    document.getElementById('simrev-sub').textContent=rec.title?rec.title+' · '+rec.items.length+' itens autorais com a mesma regra · '+rec.er+' para revisar':'Simulado de '+stamp(rec.ts)+' · '+rec.ac+' acertos, '+rec.er+' erros, '+rec.br+' em branco · líquido '+(rec.ac-rec.er);
+    document.getElementById('simrev-sub').textContent=rec.title?rec.title+' · '+rec.items.length+' itens de revisão · '+(rec.er+rec.br)+' para revisar':'Simulado de '+stamp(rec.ts)+' · '+rec.ac+' acertos, '+rec.er+' erros, '+rec.br+' em branco · líquido '+(rec.ac-rec.er);
     sv('simrev');mount(document.getElementById('simrev-body'),rec);window.scrollTo(0,0);
   };
   // Ao terminar o simulado: salva a rodada e mostra a correção no resultado.
@@ -7296,7 +7296,7 @@ function orderSimByEdital(arr){
     if(!sec){sec=document.createElement('div');sec.className='rh-section';sec.id='rh-sims';var first=hub.querySelector(':scope > .cl-fold, :scope > .rh-section');if(first)hub.insertBefore(sec,first);else hub.appendChild(sec);}
     var list=saved();
     sec.innerHTML='<div class="rh-section-h"><b>📝 Simulados feitos</b><span class="ts tmut">erros e acertos de cada rodada</span></div><div class="rh-section-b">'+
-      (list.length?list.map(function(r){return '<div class="rh-row"><div class="rh-row-main"><div class="rh-row-mat">'+(r.title?esc2(r.title):(r.mode==='cruel'?'Modo Cruel':'Simulado')+' · '+stamp(r.ts))+'</div><div class="rh-row-topic">'+(r.title?r.items.length+' itens · '+r.er+' para revisar':r.items.length+' itens · '+r.ac+'✓ '+r.er+'✗ '+r.br+'○ · líquido '+(r.ac-r.er))+'</div></div><div class="rh-row-right sc-hub-btns"><button type="button" class="rh-mini" data-sc-open="'+r.id+'">Correção</button><button type="button" class="rh-mini" data-sc-hubredo="'+r.id+'">Refazer erros</button></div></div>';}).join(''):'<p class="sc-empty">Quando você terminar um simulado, a correção fica salva aqui.</p>')+'</div>';
+      (list.length?list.map(function(r){return '<div class="rh-row"><div class="rh-row-main"><div class="rh-row-mat">'+(r.title?esc2(r.title):(r.mode==='cruel'?'Modo Cruel':'Simulado')+' · '+stamp(r.ts))+'</div><div class="rh-row-topic">'+(r.title?(r.total||r.items.length)+' itens · '+(r.er+r.br)+' para revisar':r.items.length+' itens · '+r.ac+'✓ '+r.er+'✗ '+r.br+'○ · líquido '+(r.ac-r.er))+'</div></div><div class="rh-row-right sc-hub-btns"><button type="button" class="rh-mini" data-sc-open="'+r.id+'">Correção</button><button type="button" class="rh-mini" data-sc-hubredo="'+r.id+'">Refazer erros</button></div></div>';}).join(''):'<p class="sc-empty">Quando você terminar um simulado, a correção fica salva aqui.</p>')+'</div>';
   }
   // Simulado HD nº 38 (06/12/2026): pontos de erro e branco viram itens autorais
   // com a mesma regra cobrada; entram uma vez no Caderno de erros e nos flashcards.
@@ -7331,11 +7331,30 @@ function orderSimByEdital(arr){
       localStorage.setItem('pmal26_seed_dso01_v1','ok');try{SS();}catch(e){}
     }catch(e){console.warn('Falha ao importar o simulado DSO 01:',e);}
   }
+  // Simulado 03: registra somente os 35 itens fornecidos, sem substituir o histórico.
+  function seedS03(){
+    try{
+      var bank=window.PMAL_S03;
+      if(!Array.isArray(bank)||!bank.length)return;
+      var list=saved(),id='s03_20261231';
+      if(list.some(function(r){return r.id===id;}))return;
+      var items=bank.filter(function(q){return qById(q.id);}).map(function(q){
+        return {id:q.id,ans:q.err===1?'errou no simulado':'não respondeu',ok:false,branco:q.err===0,n:Number(q.id.split('_')[1])};
+      });
+      if(items.length!==bank.length)return;
+      var br=items.filter(function(x){return x.branco;}).length;
+      list.unshift({id:id,ts:new Date('2026-12-31T12:00:00-03:00').getTime(),mode:'importado',title:'Simulado PMAL 03 (31/12)',items:items,total:120,ac:85,br:br,er:items.length-br});
+      if(!(S.eids instanceof Set))S.eids=new Set(S.eids||[]);
+      items.forEach(function(x){S.eids.add(x.id);});
+      SS();
+    }catch(e){console.warn('Falha ao registrar o Simulado 03:',e);}
+  }
   if(typeof window.addEventListener==='function')window.addEventListener('load',function(){
     var orig=window.renderReviewHub;
     if(typeof orig==='function'&&!orig.__sims){window.renderReviewHub=function(){var r=orig.apply(this,arguments);try{hubSection();}catch(e){}return r;};window.renderReviewHub.__sims=true;}
     try{seedHd38();}catch(e){}
     try{seedDso01();}catch(e){}
+    try{seedS03();}catch(e){}
     try{hubSection();}catch(e){}
   });
   if(!document.head||typeof document.createElement!=='function')return;
