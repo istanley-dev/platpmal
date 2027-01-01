@@ -142,6 +142,7 @@
   function run(id){
     id=String(id).replace(/^c7-/,'');
     var fim=function(){mark(id);};
+    if(id==='s03e'||id==='s03b'){var ev=id==='s03e'?1:0;return quiz(id,(window.PMAL_S03||[]).filter(function(q){return q.err===ev;}),function(){mark(id);});}
     if(id==='port')return quiz(id,pick([P],null,0,25),fim);
     if(id==='inf')return quiz(id,pick([I],null,0,25),fim);
     if(id==='q_ad')return quiz(id,pick([D],null,0,20),fim);
@@ -190,6 +191,7 @@
     var c=st(),n=dayOf(),all=blocks(),lb=all.filter(function(x){return c.bz[x.id];}),pt=all.reduce(function(a,x){return a+pgs(x);},0),pl=lb.reduce(function(a,x){return a+pgs(x);},0),op=box.querySelector('#c7-allb'),was=op&&op.open;
     if(!c.on){box.innerHTML='<p>Ciclo pausado: a plataforma voltou ao rodízio antigo.</p><button type="button" class="c7-b on" data-c7-onoff="1">Retomar o ciclo de 7 dias</button>';return;}
     var h='<div class="c7-top"><label>Hoje é o <select data-c7-day="1" aria-label="Dia do ciclo">'+[1,2,3,4,5,6,7].map(function(i){return '<option value="'+i+'"'+(i===n?' selected':'')+'>Dia 0'+i+'</option>';}).join('')+'</select></label><span>'+RES[n]+'</span></div>';
+    h+='<div class="c7-t"><div class="c7-h"><b>Revisão do Simulado 03</b></div><p>Refaça o que errou e o que deixou em branco, com explicação em cada item.</p><button type="button" class="c7-b on" data-c7-run="s03e">24 erradas</button> <button type="button" class="c7-b" data-c7-run="s03b">11 em branco</button></div>';
     h+=coreTasks().map(card).join('');
     h+='<h3>Seu avanço</h3><div class="c7-av"><div><b>'+pl+'/'+pt+'</b>págs. de bizu</div><div><b>'+revInfo().feitos+'/'+TOP.length+'</b>tópicos revisados</div>'+[['Adm.',D],['DPM',DM],['Const.',C],['DH',H],['DPPM',MM]].map(function(x){var a=nextPage(x[1]),z=lastPage(x[1]);return '<div><b>'+(a>z?'✓':'p. '+a)+'</b>Resumão '+x[0]+(a>z?'':' (até '+z+')')+'</div>';}).join('')+'</div>';
     h+='<details id="c7-allb"'+(was?' open':'')+'><summary>Todos os bizus ('+lb.length+'/'+all.length+' blocos)</summary>'+ORDEM_BIZU.map(function(b){var bs=all.filter(function(x){return x.id.replace(/\d+$/,'')===b;});return bs.length?'<h4>'+esc(bs[0].m)+'</h4>'+bs.map(blockRow).join(''):'';}).join('')+'</details>';
