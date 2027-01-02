@@ -7364,6 +7364,14 @@ function orderSimByEdital(arr){
   }
   if(typeof window.addEventListener==='function')window.addEventListener('load',function(){
     try{seedCaveira03();}catch(e){}
+    try{
+      var rec=saved().find(function(r){return r.id==='caveira03';});
+      if(rec&&rec.summaryOnly&&window.PMAL_CAVEIRA03&&window.PMAL_CAVEIRA03.length===120){
+        rec.items.forEach(function(x){delete x.caveira;});
+        rec.summaryOnly=false;
+        SS();
+      }
+    }catch(e){console.warn('Falha ao habilitar a revisão Projeto Caveira:',e);}
     var orig=window.renderReviewHub;
     if(typeof orig==='function'&&!orig.__sims){window.renderReviewHub=function(){var r=orig.apply(this,arguments);try{hubSection();}catch(e){}return r;};window.renderReviewHub.__sims=true;}
     try{seedHd38();}catch(e){}
@@ -7638,6 +7646,7 @@ var RESUMAO_START='2026-12-07';
 })();
 </script>
 <script src="bizus.js?v=20261223a"></script>
+<script src="caveira03.js?v=20270101a"></script>
 <script src="erros35.js?v=20270101a"></script>
 <script src="ciclo7.js?v=20270101a"></script>
 </body>
